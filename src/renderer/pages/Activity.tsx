@@ -15,6 +15,7 @@ import {
   CalendarClock,
   CircleSlash,
   ClipboardPen,
+  Copy,
   Diff,
   Ellipsis,
   Flag,
@@ -108,6 +109,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { StickyNoteIcon } from '../components/icons/StickyNoteIcon';
+import { copyText } from '../lib/copy-text';
 
 const DATE_OPTIONS = [7, 14, 30, 90, 180].map((days) => ({
   value: String(days),
@@ -1269,7 +1271,7 @@ function AccountLabel({
 
 /**
  * A row's "⋯" menu, with every option, in the words the inline answers use:
- * notes, record what you paid (edit it once there is one), record a sale
+ * copy the name, notes, record what you paid (edit it once there is one), record a sale
  * (edit it once there is one), mark a departure dropped (or undo it), dismiss
  * a new row, open it in Domains, or remove a name no connected account holds
  * from DomBot.
@@ -1327,6 +1329,11 @@ function RowMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuItem onSelect={() => void copyText(name)}>
+          <Copy className="text-muted-foreground" />
+          Copy domain
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={onNotes}>
           <StickyNoteIcon className="text-muted-foreground" />
           Notes…

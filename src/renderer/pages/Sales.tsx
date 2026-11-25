@@ -8,6 +8,7 @@ import {
   Coins,
   FileSpreadsheet,
   CircleCheck,
+  Copy,
   Ellipsis,
   Globe,
   History,
@@ -78,8 +79,10 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { copyText } from '../lib/copy-text';
 import { cn } from '@/lib/utils';
 
 // The Sales tab (docs/sales-tab.md): every sale, from every source, one row
@@ -533,8 +536,9 @@ export default function Sales() {
     },
     {
       key: 'price',
-      label: 'Price',
+      label: 'Sold price',
       align: 'right',
+      headClassName: 'whitespace-nowrap',
       cell: (r) =>
         amountCell(
           r.price,
@@ -701,7 +705,7 @@ export default function Sales() {
     },
     {
       key: 'acquiredOn',
-      label: 'Acquisition date',
+      label: 'Acquired',
       hideOnMobile: true,
       headClassName: 'whitespace-nowrap',
       cell: (r) =>
@@ -748,13 +752,15 @@ export default function Sales() {
               Number(r.profit) < 0 && 'text-destructive',
             )}
             title={
-              r.cost
-                ? `Cost ${money(r.cost, r.currency)}${
-                    r.costPaid
-                      ? ` (paid ${money(r.costPaid.amount, r.costPaid.currency)}, converted at the purchase month’s average)`
-                      : ''
-                  }${r.acquiredOn ? `, ${r.acquiredOn}` : ''}`
-                : undefined
+              r.net === null
+                ? 'Fees unknown, so this is the sold price minus the acquisition cost'
+                : r.cost
+                  ? `Cost ${money(r.cost, r.currency)}${
+                      r.costPaid
+                        ? ` (paid ${money(r.costPaid.amount, r.costPaid.currency)}, converted at the purchase month’s average)`
+                        : ''
+                    }${r.acquiredOn ? `, ${r.acquiredOn}` : ''}`
+                  : undefined
             }
           >
             {money(r.profit, r.currency)}
@@ -944,6 +950,11 @@ function RowMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-52">
+        <DropdownMenuItem onSelect={() => void copyText(toUnicode(r.name))}>
+          <Copy />
+          Copy domain
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={onHistory}>
           <History />
           History

@@ -4,6 +4,7 @@ import {
   Archive,
   ArchiveX,
   Building2,
+  Copy,
   Calculator,
   CalendarPlus,
   CircleX,
@@ -46,6 +47,7 @@ import { StickyNoteIcon } from '../icons/StickyNoteIcon';
 import { CertificateIcon } from '../icons/CertificateIcon';
 import { CashIcon } from '../icons/CashIcon';
 import type { MarketAction } from './MarketActionDialog';
+import { copyText } from '../../lib/copy-text';
 
 const dots = <span className="-ml-[6px] opacity-50">…</span>;
 // After a T, whose stem leaves room under its bar where the dots sit, a
@@ -55,7 +57,8 @@ const icon = 'text-muted-foreground';
 
 /**
  * The trailing "⋯" menu on each row (pinned to the right of the Domain cell),
- * in the bulk bar's Actions order. For a name in Owned or Listings: Refresh
+ * in the bulk bar's Actions order. Copy domain is first, on every view.
+ * For a name in Owned or Listings: Refresh
  * (Edit details for an imported name), Folder, Notes, Record purchase (or
  * Edit purchase or registration once one is recorded), Mark as Sold (or Edit
  * sale, where undoing it lives), Mark as Dropped, and Archive; then Registrar (auto-renew, privacy and lock
@@ -296,6 +299,12 @@ export function RowActionsMenu({
       {dots}
     </DropdownMenuItem>
   );
+  const copyItem = (
+    <DropdownMenuItem onSelect={() => void copyText(domain.domainName)}>
+      <Copy className={icon} />
+      Copy domain
+    </DropdownMenuItem>
+  );
 
   return (
     <>
@@ -328,6 +337,8 @@ export function RowActionsMenu({
         >
           {archive !== null ? (
             <>
+              {copyItem}
+              <DropdownMenuSeparator />
               {notesItem}
               {purchaseItem}
               {saleItem}
@@ -335,6 +346,8 @@ export function RowActionsMenu({
             </>
           ) : (
             <>
+              {copyItem}
+              <DropdownMenuSeparator />
               {imported ? (
                 <DropdownMenuItem onSelect={onEditDetails}>
                   <PencilLine className={icon} />

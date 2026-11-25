@@ -87,7 +87,11 @@ export interface SaleRecord {
   costPaid: { amount: string; currency: string } | null;
   /** Days from acquisition to sale; null without both dates. */
   holdingDays: number | null;
-  /** Net less cost; null unless both are known. */
+  /**
+   * What the sale cleared less what the name cost. Net less cost when fees
+   * are known; the sold price less cost when they aren't. Null without a
+   * cost, or without either figure.
+   */
   profit: string | null;
   /**
    * Sold, but a connected registrar account still holds the name: the buyer
@@ -287,6 +291,9 @@ function toRecord(
       : null;
   const netUnits = units(net);
   const costUnits = units(cost);
+  // Fees unknown leaves net blank. The sold price is still what the buyer
+  // paid, so profit can be worked out from it.
+  const proceeds = netUnits !== null ? netUnits : priceUnits;
   return {
     id: event ? event.id : `market:${marketSaleKey(sale!)}`,
     name,
@@ -319,8 +326,8 @@ function toRecord(
     costPaid: converted ? paid : null,
     holdingDays: held !== null && held >= 0 ? held : null,
     profit:
-      netUnits !== null && costUnits !== null
-        ? decimal(netUnits - costUnits, currency)
+      proceeds !== null && costUnits !== null
+        ? decimal(proceeds - costUnits, currency)
         : null,
     awaitingTransfer: false,
     transferred: event?.transferred ?? false,
@@ -406,7 +413,7 @@ export interface SaleTotals {
   /** Gross ÷ sales with a price; null with none. */
   average: string | null;
   profit: string;
-  /** Sales with both a net and a cost: what profit and ROI cover. */
+  /** Sales with a profit: what profit and ROI cover. */
   profitCount: number;
   /** Profit ÷ cost over the sales that have both; null when cost is 0. */
   roi: number | null;
@@ -662,11 +669,11 @@ const SALE_CSV_HEADERS = [
   'Status',
   'Next step',
   'Currency',
-  'Price',
+  'Sold price',
   'Fees',
   'Net',
   'Paid out on',
-  'Acquisition date',
+  'Acquired',
   'Acquisition cost',
   'Profit',
   'Days held',

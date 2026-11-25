@@ -115,9 +115,9 @@ describe('buildSaleRecords', () => {
     });
   });
 
-  it('keeps unknown fees and costs unknown, and zero explicit', () => {
+  it('leaves unknown fees unknown and uses the sold price for profit', () => {
     const [r] = build([purchase, { ...sale, fees: null }]);
-    expect(r).toMatchObject({ fees: null, net: null, profit: null });
+    expect(r).toMatchObject({ fees: null, net: null, profit: '900.00' });
     expect(build([{ ...sale, fees: '0.00' }])[0]).toMatchObject({
       net: '1000.00',
       cost: null,
@@ -485,7 +485,8 @@ describe('saleRecordsCsv', () => {
     });
     const [head, row] = csv.split('\r\n');
     expect(head).toMatch(/^Domain,Sold on,Source/);
-    expect(head).toContain('Acquisition date,Acquisition cost,Profit');
+    expect(head).toContain('Sold price,Fees,Net');
+    expect(head).toContain('Acquired,Acquisition cost,Profit');
     expect(row).toBe(
       "example.com,2026-01-01,'=Private,completed,,USD,1000.00,100.00,900.00,,,,,,",
     );
