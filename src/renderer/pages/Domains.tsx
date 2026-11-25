@@ -119,6 +119,7 @@ import {
 import {
   NO_MARKETS_FILTER,
   marketsField,
+  marketsFilterForView,
   toMarketFilter,
   type MarketsFilterValue,
 } from '../components/domains/MarketsFilter';
@@ -1938,7 +1939,13 @@ export default function Domains() {
   function setListView(next: DomainsView) {
     // The filters every view has stay: a folder's Owned names, then its
     // listings, then the ones you no longer hold. Those a view lacks go,
-    // rather than wait hidden to come back.
+    // rather than wait hidden to come back. Listings selects Active,
+    // including a second click after you clear it. Owned and Archive take
+    // that check off when you switch to them; a click on the view you're
+    // already in leaves a status you set yourself.
+    if (next === 'listings' || next !== view) {
+      setMarketsFilter((prev) => marketsFilterForView(prev, next));
+    }
     if (next !== 'archive') {
       setStatus([]);
       setSold(NO_DATE_RANGE);

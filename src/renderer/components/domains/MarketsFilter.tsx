@@ -42,6 +42,24 @@ export const NO_MARKETS_FILTER: MarketsFilterValue = {
   max: '',
 };
 
+/**
+ * What the Owned / Listings / Archive switch does to this filter. Listings
+ * selects Active (the names that switch counts). Owned and Archive take
+ * that check off. Markets, price comparisons, the price range, and any
+ * other status stay.
+ */
+export function marketsFilterForView(
+  value: MarketsFilterValue,
+  view: 'owned' | 'listings' | 'archive',
+): MarketsFilterValue {
+  if (view === 'listings') {
+    if (value.states.includes('active')) return value;
+    return { ...value, states: [...value.states, 'active'] };
+  }
+  if (!value.states.includes('active')) return value;
+  return { ...value, states: value.states.filter((s) => s !== 'active') };
+}
+
 const STATE_LABEL: Record<MarketStateChoice, string> = {
   active: 'Active',
   pending: 'Pending',
