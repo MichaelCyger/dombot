@@ -347,6 +347,20 @@ export const NO_SALE_FILTER: SaleFilter = {
 };
 
 /**
+ * A cancelled sale the buyer never paid. The Sales tab leaves these out:
+ * a price on a sale that fell through is not a payment. A payout date, or
+ * a lease installment already collected, means money moved, and that sale
+ * stays.
+ */
+export function cancelledWithoutPayment(r: SaleRecord): boolean {
+  if (r.status !== 'cancelled') return false;
+  if (r.paidOutOn) return false;
+  const paid = r.installments?.paid;
+  if (paid != null && paid > 0) return false;
+  return true;
+}
+
+/**
  * The records a filter keeps. With no date bounds undated sales are kept; a
  * bounded range leaves them out, and says how many it did.
  */
@@ -652,8 +666,8 @@ const SALE_CSV_HEADERS = [
   'Fees',
   'Net',
   'Paid out on',
-  'Acquired on',
-  'Cost',
+  'Acquisition date',
+  'Acquisition cost',
   'Profit',
   'Days held',
   'Registrar',

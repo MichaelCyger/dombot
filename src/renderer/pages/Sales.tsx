@@ -28,6 +28,7 @@ import {
 import { compactMoney } from '../lib/renewals';
 import { conversionText } from '../../shared/exchange-rates';
 import {
+  cancelledWithoutPayment,
   filterSaleRecords,
   recordIn,
   saleRecordsCsv,
@@ -38,7 +39,7 @@ import {
 import { useAppStore } from '../store/app';
 import { accountName } from '../lib/domain-history';
 import {
-  PAST_DATE_PRESETS,
+  SOLD_DATE_PRESETS,
   NO_DATE_RANGE,
   matchesDateRange,
   resolveDateRange,
@@ -99,6 +100,8 @@ type SortKey =
   | 'status'
   | 'paidOutOn'
   | 'held'
+  | 'acquiredOn'
+  | 'cost'
   | 'profit';
 
 export default function Sales() {
@@ -114,7 +117,13 @@ export default function Sales() {
     setParams(next, { replace: true });
     setPage(0);
   };
-  const records = useSaleRecords();
+  // A cancelled sale nobody paid is not a sale: it stays off this tab,
+  // including the counts, the cards and the CSV. One that was paid stays.
+  const allRecords = useSaleRecords();
+  const records = useMemo(
+    () => allRecords.filter((r) => !cancelledWithoutPayment(r)),
+    [allRecords],
+  );
   const catalog = useAppStore((s) => s.marketCatalog);
   const registrars = useAppStore((s) => s.registrars);
   const marketAccounts = useAppStore((s) => s.marketAccounts);
@@ -269,6 +278,10 @@ export default function Sales() {
           return r.paidOutOn;
         case 'held':
           return r.holdingDays;
+        case 'acquiredOn':
+          return r.acquiredOn;
+        case 'cost':
+          return r.cost === null ? null : Number(r.cost);
         case 'profit':
           return r.profit === null ? null : Number(r.profit);
       }
@@ -376,7 +389,7 @@ export default function Sales() {
       label: 'Sold',
       icon: CalendarCheck,
       range: sold,
-      presets: PAST_DATE_PRESETS,
+      presets: SOLD_DATE_PRESETS,
       count: (range) =>
         records.filter((r) => matchesDateRange(r.soldOn, range)).length,
       onChange: (next) => {
@@ -683,6 +696,40 @@ export default function Sales() {
             title={r.acquiredOn ? `Since ${r.acquiredOn}` : undefined}
           >
             {heldFor(r.holdingDays)}
+          </span>
+        ),
+    },
+    {
+      key: 'acquiredOn',
+      label: 'Acquisition date',
+      hideOnMobile: true,
+      headClassName: 'whitespace-nowrap',
+      cell: (r) =>
+        r.acquiredOn ? (
+          <span className="whitespace-nowrap tabular-nums">{r.acquiredOn}</span>
+        ) : (
+          dash
+        ),
+    },
+    {
+      key: 'cost',
+      label: 'Acquisition cost',
+      align: 'right',
+      hideOnMobile: true,
+      headClassName: 'whitespace-nowrap',
+      cell: (r) =>
+        r.cost === null ? (
+          dash
+        ) : (
+          <span
+            className="tabular-nums"
+            title={
+              r.costPaid
+                ? `Paid ${money(r.costPaid.amount, r.costPaid.currency)}, converted at the purchase month’s average`
+                : undefined
+            }
+          >
+            {money(r.cost, r.currency)}
           </span>
         ),
     },

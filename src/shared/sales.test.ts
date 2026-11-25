@@ -4,6 +4,7 @@ import { ExchangeRates } from './exchange-rates';
 import type { MarketSale } from './markets';
 import {
   buildSaleRecords,
+  cancelledWithoutPayment,
   filterSaleRecords,
   groupSaleRecords,
   NO_SALE_FILTER,
@@ -275,6 +276,55 @@ describe('buildSaleRecords', () => {
   });
 });
 
+describe('cancelledWithoutPayment', () => {
+  it('is a cancelled sale with no payout and no installment paid', () => {
+    const [unpaid] = build(
+      [],
+      [marketSale({ id: 'b', status: 'cancelled', paidOutOn: null })],
+    );
+    expect(cancelledWithoutPayment(unpaid)).toBe(true);
+    const [nonePaid] = build(
+      [],
+      [
+        marketSale({
+          id: 'c',
+          status: 'cancelled',
+          paidOutOn: null,
+          installments: { amount: '10.00', paid: 0, total: 12, next: null },
+        }),
+      ],
+    );
+    expect(cancelledWithoutPayment(nonePaid)).toBe(true);
+  });
+
+  it('keeps a cancelled sale that was paid, and every sale that was not cancelled', () => {
+    const [paidOut] = build(
+      [],
+      [
+        marketSale({
+          id: 'b',
+          status: 'cancelled',
+          paidOutOn: '2026-02-01',
+        }),
+      ],
+    );
+    expect(cancelledWithoutPayment(paidOut)).toBe(false);
+    const [installment] = build(
+      [],
+      [
+        marketSale({
+          id: 'c',
+          status: 'cancelled',
+          paidOutOn: null,
+          installments: { amount: '10.00', paid: 1, total: 12, next: null },
+        }),
+      ],
+    );
+    expect(cancelledWithoutPayment(installment)).toBe(false);
+    expect(cancelledWithoutPayment(build([sale])[0])).toBe(false);
+  });
+});
+
 describe('filterSaleRecords', () => {
   const rows = build([sale, event('03', 'sold', null, '200.00')]);
 
@@ -435,6 +485,7 @@ describe('saleRecordsCsv', () => {
     });
     const [head, row] = csv.split('\r\n');
     expect(head).toMatch(/^Domain,Sold on,Source/);
+    expect(head).toContain('Acquisition date,Acquisition cost,Profit');
     expect(row).toBe(
       "example.com,2026-01-01,'=Private,completed,,USD,1000.00,100.00,900.00,,,,,,",
     );

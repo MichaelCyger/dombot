@@ -134,6 +134,16 @@ describe('shortcuts', () => {
       from: '2025-10-10',
       to: '2026-10-10',
     });
+    expect(presetRange('thisYear', today)).toEqual({
+      from: '2026-01-01',
+      to: '2026-12-31',
+      preset: 'thisYear',
+    });
+    expect(presetRange('lastYear', today)).toEqual({
+      from: '2025-01-01',
+      to: '2025-12-31',
+      preset: 'lastYear',
+    });
   });
 
   it('takes Feb 29 a year back to Mar 1', () => {
@@ -146,7 +156,20 @@ describe('shortcuts', () => {
   it('names the shortcut on the chip and is set', () => {
     const range = presetRange('next60', today);
     expect(dateRangeSummary(range)).toBe('Next 60 days');
+    expect(dateRangeSummary(presetRange('thisYear', today))).toBe(
+      'This calendar year',
+    );
     expect(isDateRangeSet({ from: '', to: '', preset: 'expired' })).toBe(true);
+  });
+
+  it('keeps a calendar year to that Jan 1 through Dec 31', () => {
+    const year = presetRange('thisYear', today);
+    expect(matchesDateRange('2026-01-01', year, today)).toBe(true);
+    expect(matchesDateRange('2026-12-31', year, today)).toBe(true);
+    expect(matchesDateRange('2025-12-31', year, today)).toBe(false);
+    const last = presetRange('lastYear', today);
+    expect(matchesDateRange('2025-06-15', last, today)).toBe(true);
+    expect(matchesDateRange('2026-01-01', last, today)).toBe(false);
   });
 
   it('counts a shortcut from the day it is checked, not the day it was picked', () => {

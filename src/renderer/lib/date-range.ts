@@ -16,7 +16,9 @@ export type DatePresetId =
   | 'next90'
   | 'last30'
   | 'last90'
-  | 'last12m';
+  | 'last12m'
+  | 'thisYear'
+  | 'lastYear';
 
 /**
  * One date filter's bounds, each `YYYY-MM-DD` or "" for unbounded. With a
@@ -62,6 +64,13 @@ export const PAST_DATE_PRESETS: DatePresetId[] = [
   'last12m',
 ];
 
+/** The Sales tab's Sold filter: the past windows, then the calendar years. */
+export const SOLD_DATE_PRESETS: DatePresetId[] = [
+  ...PAST_DATE_PRESETS,
+  'thisYear',
+  'lastYear',
+];
+
 /** A stored or typed calendar day, or null when it isn't `YYYY-MM-DD`. */
 export function calendarDay(value: string | null | undefined): string | null {
   return value && DAY.test(value) ? value : null;
@@ -79,6 +88,12 @@ export function utcDay(date: Date | string | null | undefined): string | null {
   return Number.isNaN(t) ? null : d.toISOString().slice(0, 10);
 }
 
+/** Jan 1 through Dec 31 of a calendar year, `yearsBack` before `today`'s. */
+function calendarYear(today: Date, yearsBack: number): DateRange {
+  const year = today.getFullYear() - yearsBack;
+  return { from: `${year}-01-01`, to: `${year}-12-31` };
+}
+
 /** `today` moved by whole days (and years), as a local `YYYY-MM-DD`. */
 function shiftDay(today: Date, days: number, years = 0): string {
   const d = new Date(
@@ -93,8 +108,8 @@ function shiftDay(today: Date, days: number, years = 0): string {
 
 /**
  * Each shortcut's name and bounds. "Today" is this machine's calendar, the
- * day a person would name. Both ends count, and today is in every window
- * but Expired.
+ * day a person would name. Both ends count. Today is in every window but
+ * Expired and Last calendar year.
  */
 export const DATE_PRESETS: Record<
   DatePresetId,
@@ -143,6 +158,14 @@ export const DATE_PRESETS: Record<
   last12m: {
     label: 'Last 12 months',
     bounds: (t) => ({ from: shiftDay(t, 0, -1), to: shiftDay(t, 0) }),
+  },
+  thisYear: {
+    label: 'This calendar year',
+    bounds: (t) => calendarYear(t, 0),
+  },
+  lastYear: {
+    label: 'Last calendar year',
+    bounds: (t) => calendarYear(t, 1),
   },
 };
 
