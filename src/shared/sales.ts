@@ -662,59 +662,23 @@ export function salesByMonth(
 
 // ── CSV ─────────────────────────────────────────────────────────────────────
 
-const SALE_CSV_HEADERS = [
-  'Domain',
-  'Sold on',
-  'Source',
-  'Status',
-  'Next step',
-  'Currency',
-  'Sold price',
-  'Fees',
-  'Net',
-  'Paid out on',
-  'Acquired',
-  'Acquisition cost',
-  'Profit',
-  'Days held',
-  'Registrar',
-];
-const NUMERIC = new Set([6, 7, 8, 11, 12, 13]);
+/** One column of a sales CSV: the header, and the cell for each record. */
+export interface SaleCsvColumn {
+  label: string;
+  value: (r: SaleRecord) => string;
+}
 
 /**
- * The records as CSV, unknown values blank. `sourceLabel` and
- * `registrarLabel` turn ids into what the page shows.
+ * The records as CSV, in the column order given. The Sales page passes the
+ * columns on screen, so a hidden column and a column it doesn't show are
+ * left out, and the file follows the table.
  */
 export function saleRecordsCsv(
   records: readonly SaleRecord[],
-  labels: {
-    source: (r: SaleRecord) => string;
-    registrar: (r: SaleRecord) => string;
-  },
+  columns: readonly SaleCsvColumn[],
 ): string {
-  const blank = (v: string | number | null | undefined) =>
-    v == null ? '' : String(v);
-  return toCsv(
-    [
-      SALE_CSV_HEADERS,
-      ...records.map((r) => [
-        r.name,
-        blank(r.soldOn),
-        labels.source(r),
-        r.awaitingTransfer ? 'awaiting transfer' : r.status.replace('_', ' '),
-        blank(r.step?.replace('_', ' ')),
-        blank(r.currency),
-        blank(r.price),
-        blank(r.fees),
-        blank(r.net),
-        blank(r.paidOutOn),
-        blank(r.acquiredOn),
-        blank(r.cost),
-        blank(r.profit),
-        blank(r.holdingDays),
-        labels.registrar(r),
-      ]),
-    ],
-    NUMERIC,
-  );
+  return toCsv([
+    columns.map((c) => c.label),
+    ...records.map((r) => columns.map((c) => c.value(r))),
+  ]);
 }

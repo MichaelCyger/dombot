@@ -57,6 +57,7 @@ import { MarketLogo } from '../components/RegistrarLogo';
 import { DataTable, type DataColumn } from '../components/data-table/DataTable';
 import { useColumnLayout } from '../components/data-table/ColumnPicker';
 import { applyColumnLayout } from '../components/data-table/column-layout';
+import { paginate } from '../components/data-table/table-state';
 import {
   FilterToolbar,
   listField,
@@ -168,8 +169,6 @@ export default function Sales() {
   const [exportNote, setExportNote] = useState<string | null>(null);
 
   const sourceName = (source: SaleSource) => saleSourceLabel(source, catalog);
-  const registrarName = (r: SaleRecord) =>
-    accountName(registrars, r.registrarAccountId) ?? '';
   // Sales waiting on you can only be acted on through an account that's
   // still connected, turned on and set up.
   const liveMarketAccounts = useMemo(
@@ -429,26 +428,6 @@ export default function Sales() {
       },
     ),
   ];
-
-  async function exportCsv() {
-    const csv = saleRecordsCsv(sorted, {
-      source: (r) => sourceName(r.source),
-      registrar: registrarName,
-    });
-    try {
-      const result = await window.api.saveTextFile(
-        csv,
-        `dombot-sales-${localDay()}.csv`,
-      );
-      if (!result.saved) return;
-      setExportNote(
-        `Exported ${sorted.length} sale${sorted.length === 1 ? '' : 's'}`,
-      );
-    } catch (err) {
-      setExportNote(err instanceof Error ? err.message : 'Export failed');
-    }
-    setTimeout(() => setExportNote(null), 4000);
-  }
 
   const dash = <span className="text-muted-foreground">—</span>;
   // In another currency than yours, the conversion shows on hover.
@@ -787,6 +766,68 @@ export default function Sales() {
     setSortKey(useDefault ? 'soldOn' : 'name');
     setSortDir(useDefault ? 'desc' : 'asc');
   }, [shownColumnKeys, sortKey]);
+
+  // The file is the table: the columns on screen, left to right, and the
+  // rows on this page, top to bottom. A hidden column stays out.
+  async function exportCsv() {
+    const shown = applyColumnLayout(columns, columnLayout);
+    const { start, end } = paginate(sorted.length, page, pageSize);
+    const visible = sorted.slice(start, end);
+    const none = '—';
+    const cell = (key: string, r: SaleRecord): string => {
+      switch (key) {
+        case 'name':
+          return toUnicode(r.name);
+        case 'soldOn':
+          return r.soldOn ?? 'Undated';
+        case 'source':
+          return sourceName(r.source);
+        case 'price':
+          return money(r.price, r.currency, true) ?? none;
+        case 'fees':
+          if (r.status === 'cancelled') return none;
+          return `${money(r.fees, r.currency) ?? none}${r.feesEstimated ? '*' : ''}`;
+        case 'net':
+          return r.status === 'cancelled'
+            ? none
+            : (money(r.net, r.currency) ?? none);
+        case 'status':
+          return saleStatusLabel(r);
+        case 'paidOutOn':
+          return r.paidOutOn ?? none;
+        case 'held':
+          return r.holdingDays === null ? none : heldFor(r.holdingDays);
+        case 'acquiredOn':
+          return r.acquiredOn ?? none;
+        case 'cost':
+          return money(r.cost, r.currency) ?? none;
+        case 'profit':
+          return money(r.profit, r.currency) ?? none;
+        default:
+          return '';
+      }
+    };
+    const csv = saleRecordsCsv(
+      visible,
+      shown.map((c) => ({
+        label: String(c.label),
+        value: (r) => cell(c.key, r),
+      })),
+    );
+    try {
+      const result = await window.api.saveTextFile(
+        csv,
+        `dombot-sales-${localDay()}.csv`,
+      );
+      if (!result.saved) return;
+      setExportNote(
+        `Exported ${visible.length} sale${visible.length === 1 ? '' : 's'}`,
+      );
+    } catch (err) {
+      setExportNote(err instanceof Error ? err.message : 'Export failed');
+    }
+    setTimeout(() => setExportNote(null), 4000);
+  }
 
   if (records.length === 0) {
     return (

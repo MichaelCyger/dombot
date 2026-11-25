@@ -478,17 +478,14 @@ describe('totals in one currency', () => {
 });
 
 describe('saleRecordsCsv', () => {
-  it('leaves unknowns blank and guards formulas', () => {
-    const csv = saleRecordsCsv(build([sale]), {
-      source: () => '=Private',
-      registrar: () => '',
-    });
+  it('writes the given columns in that order and guards formulas', () => {
+    const csv = saleRecordsCsv(build([sale]), [
+      { label: 'Domain', value: (r) => r.name },
+      { label: 'Where', value: () => '=Private' },
+      { label: 'Sold price', value: (r) => r.price ?? '' },
+    ]);
     const [head, row] = csv.split('\r\n');
-    expect(head).toMatch(/^Domain,Sold on,Source/);
-    expect(head).toContain('Sold price,Fees,Net');
-    expect(head).toContain('Acquired,Acquisition cost,Profit');
-    expect(row).toBe(
-      "example.com,2026-01-01,'=Private,completed,,USD,1000.00,100.00,900.00,,,,,,",
-    );
+    expect(head).toBe('Domain,Where,Sold price');
+    expect(row).toBe("example.com,'=Private,1000.00");
   });
 });
