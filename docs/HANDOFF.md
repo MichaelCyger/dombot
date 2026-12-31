@@ -77,7 +77,7 @@ Details: [mcp-tools.md](mcp-tools.md).
 
 - **Changed:** MCP `portfolio_add` and `domain_delete`; this handoff doc.
 - **Ref:** [PR #1](https://github.com/MichaelCyger/dombot/pull/1) on
-  `cursor/mcp-manual-domain-add-6732` (MCP `e5a9473`, this doc `3cd0962`).
+  `cursor/mcp-manual-domain-add-6732` (MCP tools in `e5a9473`).
 - **Rebuilt / installed locally:** no (cloud agent).
 - **Verified:** `npm run typecheck`, `npm run lint`, `npm test` passed.
   GitHub CI `test` and Worker build passed. Claude review failed: this fork
