@@ -73,6 +73,23 @@ Details: [mcp-tools.md](mcp-tools.md).
 
 ## Log
 
+### 2026-12-31 — local Claude (live MCP test)
+
+- **Changed:** nothing in the code. Called `portfolio_add` and `domain_delete`
+  on the installed app with one throwaway name.
+- **Ref:** app built from `985489797fa5b85b25835bbaf038fcaccd4527e3`.
+- **Rebuilt / installed locally:** no (same install as the entry below).
+- **Verified:**
+  - `portfolio_add` stored the name with its note, purchase, renewal price and
+    asking price. An invalid entry in the same call was listed in `errors`.
+    Adding the name again put it in `alreadyPresent`, with no duplicate.
+  - `domain_delete` removed the name. A second delete was refused because the
+    name was no longer in the portfolio.
+  - Portfolio rows matched before and after. The only data file that changed
+    was `meta.json` (its revision counter).
+- **Not tested live:** deleting a name a connected account holds, and adding a
+  name with a folder.
+
 ### 2026-12-31 — local Claude
 
 - **Changed:** merged PR #1 into `manual-archive`; no code changes.
@@ -85,7 +102,7 @@ Details: [mcp-tools.md](mcp-tools.md).
 - **Verified:** `npm ci`, typecheck, `npm test` (1821 passed, 1 skipped) and
   `npm run package` passed. The app is running and the Domains table loads.
   `--mcp-stdio` lists 78 tools, including `portfolio_add` and `domain_delete`.
-  Neither tool was called.
+  Neither tool was called in this pass; see the live test above.
 - **Failures along the way (resolved):** the first MCP check returned no
   tools. The rebuilt app was waiting on a macOS Keychain prompt for "DomBot
   Safe Storage" and doesn't start MCP until that is approved. The check passed
