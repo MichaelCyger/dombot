@@ -8,6 +8,8 @@ import { startAppLog } from './app-log';
 import { initStorage } from './storage';
 import { configureProxyTransport } from '../core/services/proxy-transport';
 import { desktopProxyFetch } from './proxy-transport';
+import { setWhoisTransport } from '../core/services/whois-client';
+import { desktopWhois } from './whois-transport';
 import { configureConsentIp } from '../core/services/consent-ip';
 import { publicIp } from './public-ip';
 import { startMcpServer, stopMcpServer } from './mcp/server';
@@ -201,6 +203,7 @@ function runApp(): void {
     // can touch one. Also runs the one-time legacy-credentials migration.
     await initStorage();
     configureProxyTransport(desktopProxyFetch);
+    setWhoisTransport(desktopWhois);
     configureConsentIp(publicIp);
     // Bulk jobs: the desktop drives them in-process, and a registrar job left
     // running by a crash/quit is closed out (never silently resumed — renew

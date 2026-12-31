@@ -11,14 +11,14 @@ function json(data: unknown) {
   };
 }
 
-/** MCP refresh for public RDAP data on imported names. */
+/** MCP refresh for public RDAP or WHOIS data on imported names. */
 export function registerPortfolioLookupTools(server: McpServer): void {
   server.registerTool(
     'portfolio_lookup',
     {
       title: 'Look up imported domains',
       description:
-        'Refresh public RDAP registration data for imported names — registrar, nameservers, created/expiration/updated dates, status, transfer lock, and DNSSEC. Omit `domains` to refresh every imported name. `refresh` true (the default) bypasses the one-day cache. A failed lookup keeps the previous good data and records `lookupError`. Does not call a connected registrar. Synced names are skipped. Returns { lookedUp, skipped, rows }.',
+        'Refresh public registration data for imported names — registrar, nameservers, created/expiration/updated dates, status, transfer lock, and DNSSEC. Uses RDAP when the TLD has a server, and WHOIS when it does not or RDAP fails without a definite answer. Omit `domains` to refresh every imported name. `refresh` true (the default) bypasses the one-day cache. A failed lookup keeps the previous good data and records `lookupError`. Does not call a connected registrar. Synced names are skipped. Returns { lookedUp, skipped, rows }.',
       inputSchema: {
         domains: z
           .array(z.string().min(1).max(253))

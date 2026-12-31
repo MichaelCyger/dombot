@@ -79,15 +79,17 @@ take `refresh` to fetch live and write the result through.
   - An imported name has `source: 'imported'`, no `accountId`, `inAccount:
 false`, and `registrarLabel` when you typed a registrar DomBot doesn't
     know. Its `autoRenew` is what you told DomBot, or `null`. Add one by
-    name with `portfolio_add`. After the public RDAP lookup, the row also
+    name with `portfolio_add`. After the public lookup, the row also
     carries registrar, nameservers, created/expiration/updated dates,
     status, lock (from transfer-prohibited status), and DNSSEC.
-    `registrationSource` is `lookup`, `lookupRegistrar` is the RDAP
-    registrar name (for example `GrepApps Technology Inc.`), and
-    `lookupCheckedAt` / `lookupError` record the last lookup. Those fields
-    are not a connected account: registrar write tools still refuse the
-    name. Expiry filters use the looked-up expiration when RDAP returned
-    one.
+    `registrationSource` is `lookup`, `lookupMethod` is `rdap` or `whois`,
+    `lookupRegistrar` is the looked-up registrar name (for example
+    `GrepApps Technology Inc.`), and `lookupCheckedAt` / `lookupError`
+    record the last lookup. RDAP is tried first. WHOIS is used when the
+    TLD has no RDAP server, or when RDAP fails without saying whether the
+    name is registered. Those fields are not a connected account:
+    registrar write tools still refuse the name. Expiry filters use the
+    looked-up expiration when the lookup returned one.
   - An Archive name can still be in an account (a sale in escrow). One no
     account reports has `inAccount: false`, its last known registrar, and
     `null` for the settings an account reports. The `domain_*` tools can't act
@@ -107,9 +109,10 @@ false`, and `registrarLabel` when you typed a registrar DomBot doesn't
   Returns the ids still new.
 - **`portfolio_sync`** — re-sync every active account and return a
   per-account summary (counts, last sync, errors). Also refreshes public
-  RDAP data for imported names.
+  RDAP or WHOIS data for imported names.
 - **`portfolio_lookup`** — `domains?`, `refresh?` (default true). Refresh
-  public RDAP registration data for imported names. Omit `domains` to
+  public registration data for imported names (RDAP, or WHOIS when RDAP
+  has no server or fails without a definite answer). Omit `domains` to
   refresh every imported name. A failed lookup keeps the previous good
   data and records the error. Synced names are skipped. Returns
   `{ lookedUp, skipped, rows }`.
@@ -124,7 +127,7 @@ false`, and `registrarLabel` when you typed a registrar DomBot doesn't
   duplicated. Invalid names go in `errors` and are skipped. New names show
   in `portfolio_query` with `source: imported` and `inAccount: false`.
   History is recorded with `source: agent`. The add returns before the
-  public RDAP lookup finishes; `portfolio_lookup` or `portfolio_sync`
+  public lookup finishes; `portfolio_lookup` or `portfolio_sync`
   refreshes it. Returns `{ added, alreadyPresent, errors }`.
 - **`domain_delete`** — `domains[]`: Delete, as the Domains table. Only
   names no connected account holds (imported names and Archive names).
@@ -234,8 +237,9 @@ Reads:
 
 - **`domain_get`** — the full record: status, dates, auto-renew, lock,
   privacy, nameservers. Cached; `refresh?`. For an imported name, returns
-  DomBot's record plus the public RDAP lookup (`inAccount: false`).
-  `refresh` re-runs that lookup. Registrar writes still refuse it.
+  DomBot's record plus the public RDAP or WHOIS lookup (`inAccount:
+  false`, `lookupMethod`: `rdap` or `whois`). `refresh` re-runs that
+  lookup. Registrar writes still refuse it.
 - **`domain_nameservers_get`** — nameservers, from the registrar or the
   public registry. Cached; `refresh?`.
 - **`domain_contacts_get`** — registrant, admin, tech and billing contacts.

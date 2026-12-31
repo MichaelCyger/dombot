@@ -34,6 +34,8 @@ import { withRequestLock } from './lock';
 import { D1DocStore } from './storage/d1-doc-store';
 import { runMigrations } from '../core/storage/migrations';
 import { configureProxyTransport } from '../core/services/proxy-transport';
+import { setWhoisTransport } from '../core/services/whois-client';
+import { workerWhois } from './whois-transport';
 import { configureConsentIp } from '../core/services/consent-ip';
 import { migrateLegacyProxies } from '../core/services/proxies';
 import { workerProxyFetch } from './proxy-transport';
@@ -86,6 +88,7 @@ function bootOnce(env: Env): Promise<Boot> {
     // this boot. Renames copy raw rows, so values move still sealed.
     await runMigrations(raw, store);
     configureProxyTransport(workerProxyFetch);
+    setWhoisTransport(workerWhois);
     configureConsentIp(async () => {
       if (!requestIp) throw new Error('This request has no client IP address.');
       return requestIp;

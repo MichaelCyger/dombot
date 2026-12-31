@@ -100,16 +100,18 @@ export type Domain = ProviderDomain & {
   /** An imported name whose auto-renew you haven't set (`autoRenew` reads false). */
   autoRenewUnknown?: boolean;
   /**
-   * Registration fields on this imported row came from the public RDAP
-   * lookup, not a connected account. `inAccount` stays false.
+   * Registration fields on this imported row came from the public RDAP or
+   * WHOIS lookup, not a connected account. `inAccount` stays false.
    */
   registrationLookup?: boolean;
-  /** Last-changed date from RDAP, when the lookup reported one. */
+  /** Last-changed date from the public lookup, when it reported one. */
   updatedDate?: Date | null;
-  /** DNSSEC delegation from RDAP `secureDNS`, or null when unknown. */
+  /** DNSSEC delegation from the public lookup, or null when unknown. */
   dnssec?: boolean | null;
   /** When the public lookup last ran, ISO, or null. */
   lookupCheckedAt?: string | null;
+  /** `rdap` or `whois`, when a lookup filled this imported row. */
+  lookupMethod?: 'rdap' | 'whois' | null;
   /** Last lookup error, kept beside the previous good data. */
   lookupError?: string | null;
 };
@@ -447,6 +449,8 @@ export interface RegistrationLookup {
   checkedAt: string;
   /** Last lookup error. Previous good fields stay when this is set. */
   error?: string | null;
+  /** Which public source filled this row. Absent on rows cached before WHOIS. */
+  lookupMethod?: 'rdap' | 'whois' | null;
 }
 
 /**

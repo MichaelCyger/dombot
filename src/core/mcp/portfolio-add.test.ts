@@ -238,6 +238,7 @@ describe('portfolio_add', () => {
         domainName: string;
         inAccount: boolean;
         registrationSource: string | null;
+        lookupMethod: string | null;
         lookupRegistrar: string | null;
         nameservers: string[];
         locked: boolean | null;
@@ -248,6 +249,7 @@ describe('portfolio_add', () => {
       domainName: 'groundswell.app',
       inAccount: false,
       registrationSource: 'lookup',
+      lookupMethod: 'rdap',
       lookupRegistrar: 'GrepApps Technology Inc.',
       nameservers: ['ns1.grepapps.example'],
       locked: true,
@@ -259,6 +261,7 @@ describe('portfolio_add', () => {
       source: 'imported',
       inAccount: false,
       registrationLookup: true,
+      lookupMethod: 'rdap',
       locked: true,
     });
 

@@ -189,13 +189,15 @@ export interface QueryRow {
   dnssec: boolean | null;
   /**
    * `lookup` when an imported row's registrar, dates, nameservers, status,
-   * or lock came from RDAP. Null otherwise. Not a connected account.
+   * or lock came from RDAP or WHOIS. Null otherwise. Not a connected account.
    */
   registrationSource: 'lookup' | null;
   /** RDAP registrar name, e.g. "GrepApps Technology Inc.". */
   lookupRegistrar: string | null;
   lookupCheckedAt: string | null;
   lookupError: string | null;
+  /** `rdap` or `whois` when `registrationSource` is `lookup`. */
+  lookupMethod: 'rdap' | 'whois' | null;
   folder: string | null;
   paid: PaidSummary | null;
   sold: SoldSummary | null;
@@ -506,8 +508,7 @@ export function queryPortfolio(
       accountLabel: imported
         ? null
         : (d.accountLabel ?? (registrar ? 'Default' : null)),
-      registrarLabel:
-        d.importedRegistrarLabel || lookupRegistrar || null,
+      registrarLabel: d.importedRegistrarLabel || lookupRegistrar || null,
       source: d.source,
       domainName: d.domainName,
       ownership: label ? 'archive' : 'owned',
@@ -536,6 +537,7 @@ export function queryPortfolio(
       lookupRegistrar,
       lookupCheckedAt: imported ? (d.lookupCheckedAt ?? null) : null,
       lookupError: imported ? (d.lookupError ?? null) : null,
+      lookupMethod: imported ? (d.lookupMethod ?? null) : null,
       folder: folderNameFor(d),
       paid:
         purchase?.purchaseType || purchase?.purchaseDate || purchase?.amount

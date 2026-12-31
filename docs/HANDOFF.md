@@ -68,10 +68,13 @@ Beyond upstream:
   as Import domains). Re-adding a name already in the portfolio is a no-op.
 - **`domain_delete`** — Delete for imported and Archive names only (names no
   connected account holds).
-- **`portfolio_lookup`** — refresh public RDAP data for imported names
-  (`domains?`, `refresh?`). `portfolio_query` and `domain_get` show the
-  looked-up registrar, nameservers, dates, status, lock, and DNSSEC with
-  `registrationSource: lookup` and `inAccount: false`.
+- **`portfolio_lookup`** — refresh public registration data for imported
+  names (`domains?`, `refresh?`). RDAP first; WHOIS when the TLD has no
+  RDAP server, or when RDAP fails without a definite answer.
+  `portfolio_query` and `domain_get` show the looked-up registrar,
+  nameservers, dates, status, lock, and DNSSEC with
+  `registrationSource: lookup`, `lookupMethod` (`rdap` or `whois`), and
+  `inAccount: false`.
 
 Details: [mcp-tools.md](mcp-tools.md).
 
