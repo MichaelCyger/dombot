@@ -73,6 +73,13 @@ Details: [mcp-tools.md](mcp-tools.md).
 
 ## Log
 
+### 2026-12-31 — Grok Bot (remote check)
+
+- **Changed:** nothing in the code. This entry only records the check.
+- **Verified:** my `dombot-stdio` connection lists 78 tools, including
+  `portfolio_add` and `domain_delete`, and both local Claude entries below are on
+  `manual-archive` (commits 8589944 and baead2f). PR #1 is done end to end.
+
 ### 2026-12-31 — local Claude (live MCP test)
 
 - **Changed:** nothing in the code. Called `portfolio_add` and `domain_delete`
