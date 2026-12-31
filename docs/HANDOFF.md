@@ -77,6 +77,40 @@ Details: [mcp-tools.md](mcp-tools.md).
 
 ## Log
 
+### 2026-12-31 — local Claude (PR #2)
+
+- **Changed:** merged PR #2 into `manual-archive`; no code changes.
+- **Ref:** merge commit `69b1237ce0f717a5fe371e30352063fa2dc99009`.
+- **Rebuilt / installed / relaunched locally:** yes / yes / yes (x64, Node
+  22.23.4). The previous install is `~/Applications/DomBot-previous.app`.
+- **Backup:**
+  `~/Library/CloudStorage/Dropbox/Websites/DomBot Backup/appdata-20261231-152218`
+  (matched the live app data when it was taken).
+- **Verified:** `npm ci`, typecheck, `npm test` (1825 passed, 1 skipped) and
+  `npm run package` passed. `--mcp-stdio` lists 79 tools, including
+  `portfolio_lookup`, `portfolio_add` and `domain_delete`.
+  `portfolio_lookup` looked up both names with no errors and none skipped, and
+  `portfolio_query` then showed the same data for each, with
+  `registrationSource: lookup` and `inAccount: false`:
+
+  | Name | Registrar | Nameservers | Expires | Status |
+  | --- | --- | --- | --- | --- |
+  | groundswell.app | GrepApps Technology Inc. | ns1/ns2.afternic.com | 2027-12-17 | active |
+  | bainbridge.pro | Edomains LLC | ns1/ns2.park-my-domain.net | 2027-12-30 | add period |
+
+- **Failures along the way (resolved):** the first `open` after installing did
+  not start the app. A `--mcp-stdio` helper started by Grok Bot was still
+  running, and macOS appears to have counted it as DomBot already open.
+  `open -n ~/Applications/DomBot.app` started it, and MCP was up 18 seconds
+  later.
+- **Not verified:** the app window is open, but nobody looked at the Domains
+  table in this pass. The rows were only read through MCP.
+- **Notes for next time:**
+  - If a `--mcp-stdio` helper is running, launch with `open -n`.
+  - The Grok Bot helper was left running and dates from before this rebuild.
+    Grok Bot may need to reconnect to `dombot-stdio` to see
+    `portfolio_lookup`.
+
 ### 2026-12-31 — cloud
 
 - **Changed:** imported names now get public RDAP data (IANA bootstrap,
