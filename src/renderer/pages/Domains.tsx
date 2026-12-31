@@ -71,7 +71,10 @@ import {
 } from '../components/actions/OwnershipDialogs';
 import { useAppStore } from '../store/app';
 import { domainsCsvFilename, domainsToCsv } from '../../shared/domain-csv';
-import { importedRows } from '../../shared/imported-domains';
+import {
+  applyImportedLookups,
+  importedRows,
+} from '../../shared/imported-domains';
 import { SALE_STEP_LABEL, saleSourceLabel } from '../lib/sales';
 import { nameserverGroup } from '../lib/nameservers';
 import {
@@ -1126,9 +1129,17 @@ export default function Domains() {
           // Names you added: a faint building rather than the logo, so
           // they read apart from a connected account's names.
           if (d.source === 'imported') {
-            const name = importedRegistrarName(d, labels);
+            const name =
+              d.registrationRegistrar || importedRegistrarName(d, labels);
             return (
-              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <span
+                className="inline-flex items-center gap-1.5 whitespace-nowrap"
+                title={
+                  d.registrationLookup
+                    ? `Public registration lookup${d.registrationRegistrarDetail ? ` · ${d.registrationRegistrarDetail}` : ''}`
+                    : undefined
+                }
+              >
                 <ImportedRegistrarIcon />
                 {name || <span className="text-muted-foreground">Unknown</span>}
               </span>
@@ -1225,8 +1236,12 @@ export default function Domains() {
   // fast summary. Filtering, sorting, and rendering all use this merged view.
   // Names you added that no account reports join the registrar rows.
   const importedList = useMemo(
-    () => importedRows(importedDomains, portfolio),
-    [importedDomains, portfolio],
+    () =>
+      applyImportedLookups(
+        importedRows(importedDomains, portfolio),
+        registrationLookups,
+      ),
+    [importedDomains, portfolio, registrationLookups],
   );
   const merged = useMemo(
     () => [
@@ -1254,20 +1269,13 @@ export default function Domains() {
     [merged, ownership, portfolio, importedList, registrars],
   );
 
-  // Archive asks RDAP for names that have left, so created and expires stay
-  // current and a free name can be shown as unregistered. Imported names past
-  // expiry are asked about in either view: a definite "not registered" moves
-  // one to Archive as Deleted before its 90 days are up.
+  // RDAP: Archive names that have left, and every imported name (registrar,
+  // dates, nameservers, status). A definite "not registered" still moves an
+  // imported name to Archive as Deleted.
   // "Now" for the derived states: when the page opened.
   const [now] = useState(() => Date.now());
   const departedKey = listed
-    .filter((d) =>
-      d.departed
-        ? archiveView
-        : d.source === 'imported' &&
-          !!d.expirationDate &&
-          d.expirationDate.getTime() < now,
-    )
+    .filter((d) => (d.departed ? archiveView : d.source === 'imported'))
     .map((d) => d.domainName.toLowerCase())
     .sort()
     .join('\n');
@@ -1283,7 +1291,7 @@ export default function Domains() {
       const lookup = registrationLookups[toAscii(d.domainName)];
       if (lookup === undefined) return { ...d, registrationPending: true };
       if (lookup === null) return { ...d, registrationPending: false };
-      if (!lookup.registered) {
+      if (lookup.registered === false) {
         return {
           ...d,
           registrationPending: false,
@@ -1291,6 +1299,9 @@ export default function Domains() {
           createdDate: null,
           expirationDate: null,
         };
+      }
+      if (lookup.registered !== true) {
+        return { ...d, registrationPending: false };
       }
       return {
         ...d,
@@ -2453,6 +2464,22 @@ export default function Domains() {
           {d.autoRenewUnknown ? '—' : d.autoRenew ? 'On' : 'Off'}
         </span>
       );
+    if (d.source === 'imported' && d.registrationLookup && col.key === 'locked')
+      return (
+        <span
+          className="text-muted-foreground"
+          title="Public registration lookup"
+        >
+          {d.locked ? 'Locked' : 'Unlocked'}
+        </span>
+      );
+    if (
+      d.source === 'imported' &&
+      d.registrationLookup &&
+      col.key === 'nameservers' &&
+      d.nameservers.length > 0
+    )
+      return col.render(d, portfolioRegistrarLabels);
     if (
       (d.departed || d.source === 'imported') &&
       (col.detail || col.key === 'autoRenew')

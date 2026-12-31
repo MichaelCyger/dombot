@@ -1,5 +1,5 @@
 import { toAscii, toUnicode } from './domain-name';
-import type { Domain, ImportedDomain } from './ipc';
+import type { Domain, ImportedDomain, RegistrationLookup } from './ipc';
 
 // Imported domains (docs/domain-import-export.md, "Imported domains"): names
 // you own that no connected account reports. They live in
@@ -48,4 +48,73 @@ export function importedRows(
   return Object.entries(imported)
     .filter(([key]) => !held.has(key))
     .map(([key, m]) => importedRow(key, m));
+}
+
+function isoDay(value: string | null | undefined): Date | null {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/**
+ * Overlay a public RDAP lookup onto an imported row. User-entered registrar
+ * and dates stay when the lookup has nothing better. Lookup dates win when
+ * present, so expiry filters and Renewals see the registry date. `inAccount`
+ * is unchanged: this is not a connected account.
+ */
+export function applyImportedLookup(
+  row: Domain,
+  lookup: RegistrationLookup | null | undefined,
+): Domain {
+  if (row.source !== 'imported') return row;
+  if (!lookup) return row;
+  const next: Domain = {
+    ...row,
+    lookupCheckedAt: lookup.checkedAt,
+    lookupError: lookup.error ?? null,
+  };
+  if (lookup.registered !== true) return next;
+
+  const created = isoDay(lookup.created) ?? row.createdDate;
+  const expires = isoDay(lookup.expires) ?? row.expirationDate;
+  const rdapName = lookup.registrar?.trim() || lookup.registrarLabel || '';
+  const userNamed = Boolean(row.registrar || row.importedRegistrarLabel);
+  return {
+    ...next,
+    registrationLookup: true,
+    createdDate: created,
+    expirationDate: expires,
+    renewalDate: expires ?? row.renewalDate,
+    updatedDate: isoDay(lookup.updated ?? null),
+    status: lookup.status?.length ? lookup.status.join(', ') : row.status,
+    nameservers:
+      lookup.nameservers && lookup.nameservers.length > 0
+        ? lookup.nameservers
+        : row.nameservers,
+    locked: lookup.locked ?? row.locked,
+    dnssec: lookup.dnssec ?? null,
+    registrationRegistrar: rdapName || undefined,
+    registrationRegistrarDetail: [
+      lookup.registrar,
+      lookup.registrarIanaId != null ? `IANA ${lookup.registrarIanaId}` : null,
+    ]
+      .filter(Boolean)
+      .join(' · ') || undefined,
+    registrationRegistrarId: lookup.mappedRegistrar ?? undefined,
+    // Show the RDAP registrar when you didn't type one. The stored entry is
+    // left alone; this is display only.
+    ...(userNamed ? {} : { importedRegistrarLabel: rdapName }),
+  };
+}
+
+/** Apply cached lookups to imported rows. Synced rows pass through. */
+export function applyImportedLookups(
+  rows: Domain[],
+  lookups: Record<string, RegistrationLookup | null | undefined>,
+): Domain[] {
+  return rows.map((row) =>
+    row.source === 'imported'
+      ? applyImportedLookup(row, lookups[toAscii(row.domainName)])
+      : row,
+  );
 }

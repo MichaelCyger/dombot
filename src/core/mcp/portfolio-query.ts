@@ -183,6 +183,19 @@ export interface QueryRow {
    *  the name. */
   privacy: boolean | null;
   nameservers: string[];
+  /** Last change from the public lookup, when the row is imported. */
+  updatedDate: Date | null;
+  /** DNSSEC from the public lookup; null when unknown or the name is synced. */
+  dnssec: boolean | null;
+  /**
+   * `lookup` when an imported row's registrar, dates, nameservers, status,
+   * or lock came from RDAP. Null otherwise. Not a connected account.
+   */
+  registrationSource: 'lookup' | null;
+  /** RDAP registrar name, e.g. "GrepApps Technology Inc.". */
+  lookupRegistrar: string | null;
+  lookupCheckedAt: string | null;
+  lookupError: string | null;
   folder: string | null;
   paid: PaidSummary | null;
   sold: SoldSummary | null;
@@ -392,21 +405,28 @@ export function queryPortfolio(
     )
       return false;
     // A name no account reports has no settings to match, except an imported
-    // name's auto-renew when you've said what it is.
+    // name's auto-renew when you've said what it is, and lock when RDAP
+    // reported a transfer prohibition.
     const reported = !d.departed && d.source !== 'imported';
-    if (!reported && (args.locked != null || args.privacy != null))
-      return false;
+    const lookupLock =
+      d.source === 'imported' && d.registrationLookup && d.locked != null;
+    if (!reported && args.privacy != null) return false;
+    if (!reported && args.locked != null && !lookupLock) return false;
     if (
       args.autoRenew != null &&
       (d.departed || (d.source === 'imported' && d.autoRenewUnknown))
     )
       return false;
     if (args.autoRenew != null && d.autoRenew !== args.autoRenew) return false;
-    if (
-      args.locked != null &&
-      (!reportsLock(d.registrar) || d.locked !== args.locked)
-    )
-      return false;
+    if (args.locked != null) {
+      const lookupLock =
+        d.source === 'imported' && d.registrationLookup && d.locked != null;
+      if (lookupLock) {
+        if (d.locked !== args.locked) return false;
+      } else if (!reportsLock(d.registrar) || d.locked !== args.locked) {
+        return false;
+      }
+    }
     if (
       args.privacy != null &&
       (!reportsPrivacy(d.registrar) || d.privacy !== args.privacy)
@@ -473,6 +493,10 @@ export function queryPortfolio(
     // An Archive row whose last account is gone has no registrar, and an
     // imported name may have only the text you typed.
     const registrar = d.registrar || null;
+    const lookupRegistrar =
+      imported && d.registrationLookup
+        ? (d.registrationRegistrar ?? null)
+        : null;
     const key = toAscii(d.domainName);
     const purchase = extras.purchases?.[key];
     const asking = extras.listPrices?.[key];
@@ -482,7 +506,8 @@ export function queryPortfolio(
       accountLabel: imported
         ? null
         : (d.accountLabel ?? (registrar ? 'Default' : null)),
-      registrarLabel: d.importedRegistrarLabel || null,
+      registrarLabel:
+        d.importedRegistrarLabel || lookupRegistrar || null,
       source: d.source,
       domainName: d.domainName,
       ownership: label ? 'archive' : 'owned',
@@ -497,9 +522,20 @@ export function queryPortfolio(
       // An imported name's auto-renew is what you told DomBot, if anything.
       autoRenew:
         inAccount || (imported && !d.autoRenewUnknown) ? d.autoRenew : null,
-      locked: inAccount && reportsLock(d.registrar) ? d.locked : null,
+      locked:
+        inAccount && reportsLock(d.registrar)
+          ? d.locked
+          : imported && d.registrationLookup && d.locked != null
+            ? d.locked
+            : null,
       privacy: inAccount && reportsPrivacy(d.registrar) ? d.privacy : null,
       nameservers: d.nameservers,
+      updatedDate: d.updatedDate ?? null,
+      dnssec: imported ? (d.dnssec ?? null) : null,
+      registrationSource: imported && d.registrationLookup ? 'lookup' : null,
+      lookupRegistrar,
+      lookupCheckedAt: imported ? (d.lookupCheckedAt ?? null) : null,
+      lookupError: imported ? (d.lookupError ?? null) : null,
       folder: folderNameFor(d),
       paid:
         purchase?.purchaseType || purchase?.purchaseDate || purchase?.amount

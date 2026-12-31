@@ -68,10 +68,26 @@ Beyond upstream:
   as Import domains). Re-adding a name already in the portfolio is a no-op.
 - **`domain_delete`** — Delete for imported and Archive names only (names no
   connected account holds).
+- **`portfolio_lookup`** — refresh public RDAP data for imported names
+  (`domains?`, `refresh?`). `portfolio_query` and `domain_get` show the
+  looked-up registrar, nameservers, dates, status, lock, and DNSSEC with
+  `registrationSource: lookup` and `inAccount: false`.
 
 Details: [mcp-tools.md](mcp-tools.md).
 
 ## Log
+
+### 2026-12-31 — cloud
+
+- **Changed:** imported names now get public RDAP data (IANA bootstrap,
+  registrar RDAP when the registry answer is thin). Lookups run after
+  import without blocking the add, and on `portfolio_sync`. New tool
+  `portfolio_lookup`. No WHOIS client in the app, so ccTLDs with no RDAP
+  stay unknown.
+- **Ref:** `7049872` on `cursor/imported-rdap-lookup-6732`.
+- **Rebuilt / installed locally:** no (cloud agent).
+- **Verified:** `npm run typecheck`, `npm run lint`, `npm test` (1825
+  passed, 1 skipped). Live RDAP was not called.
 
 ### 2026-12-31 — Grok Bot (remote check)
 

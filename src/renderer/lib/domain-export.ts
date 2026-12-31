@@ -2,7 +2,10 @@ import { domainKey } from '../../shared/account-key';
 import { toAscii } from '../../shared/domain-name';
 import { domainsCsvFilename, domainsToCsv } from '../../shared/domain-csv';
 import type { Domain } from '../../shared/ipc';
-import { importedRows } from '../../shared/imported-domains';
+import {
+  applyImportedLookups,
+  importedRows,
+} from '../../shared/imported-domains';
 import {
   archiveRows,
   ownershipByDomain,
@@ -26,7 +29,10 @@ export function allDomainRows(): Domain[] {
         }
       : d,
   );
-  const imported = importedRows(s.importedDomains, s.portfolio);
+  const imported = applyImportedLookups(
+    importedRows(s.importedDomains, s.portfolio),
+    s.registrationLookups,
+  );
   const ownership = ownershipByDomain(s.domainEvents, s.marketSales);
   return [
     ...synced,

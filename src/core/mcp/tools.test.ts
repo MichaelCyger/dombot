@@ -83,6 +83,8 @@ vi.mock('../services/domain-import', () => ({
 const cachedRegistered = vi.fn(() => new Map<string, boolean>());
 vi.mock('../services/registration-lookup', () => ({
   cachedRegistered: () => cachedRegistered(),
+  cachedLookups: () => ({}),
+  lookupRegistrations: async () => ({}),
 }));
 
 vi.mock('../services/registrars', () => ({

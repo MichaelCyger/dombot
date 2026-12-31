@@ -99,6 +99,19 @@ export type Domain = ProviderDomain & {
   importedRegistrarLabel?: string;
   /** An imported name whose auto-renew you haven't set (`autoRenew` reads false). */
   autoRenewUnknown?: boolean;
+  /**
+   * Registration fields on this imported row came from the public RDAP
+   * lookup, not a connected account. `inAccount` stays false.
+   */
+  registrationLookup?: boolean;
+  /** Last-changed date from RDAP, when the lookup reported one. */
+  updatedDate?: Date | null;
+  /** DNSSEC delegation from RDAP `secureDNS`, or null when unknown. */
+  dnssec?: boolean | null;
+  /** When the public lookup last ran, ISO, or null. */
+  lookupCheckedAt?: string | null;
+  /** Last lookup error, kept beside the previous good data. */
+  lookupError?: string | null;
 };
 
 /**
@@ -400,7 +413,12 @@ export interface RegistrationQuote {
  * name is free.
  */
 export interface RegistrationLookup {
-  registered: boolean;
+  /**
+   * Whether RDAP says the name is registered. `null` when the last lookup
+   * could not tell (no RDAP for the TLD, timeout, rate limit). A failed
+   * lookup never turns a previous `true`/`false` into `null`.
+   */
+  registered: boolean | null;
   /** The registrar's name as RDAP reports it, e.g. "Name.com, Inc.". */
   registrar: string | null;
   /** IANA Registrar ID from RDAP `publicIds`. Absent on rows cached before it was read. */
@@ -417,7 +435,18 @@ export interface RegistrationLookup {
   /** ISO timestamp, or null. */
   created: string | null;
   expires: string | null;
+  /** ISO timestamp of the last change, or null. */
+  updated?: string | null;
+  nameservers?: string[];
+  /** RDAP status values, e.g. "client transfer prohibited". */
+  status?: string[];
+  /** True when a status prohibits transfer. Null when status was not read. */
+  locked?: boolean | null;
+  /** RDAP `secureDNS.delegationSigned`, or null when absent. */
+  dnssec?: boolean | null;
   checkedAt: string;
+  /** Last lookup error. Previous good fields stay when this is set. */
+  error?: string | null;
 }
 
 /**

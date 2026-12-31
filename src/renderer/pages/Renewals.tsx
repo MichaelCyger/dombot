@@ -1,5 +1,5 @@
 import { multiAccountRegistrars } from '../lib/registrar-accounts';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { cn } from '@/lib/utils';
 import {
   AlarmClock,
@@ -13,7 +13,10 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { Domain } from '../../shared/ipc';
-import { importedRows } from '../../shared/imported-domains';
+import {
+  applyImportedLookups,
+  importedRows,
+} from '../../shared/imported-domains';
 import { ownedAndRenewing } from '../../shared/ownership';
 import { useAppStore } from '../store/app';
 import { StatCard, StatCardRow } from '../components/StatCard';
@@ -127,6 +130,12 @@ export default function Renewals() {
     registrationLookups,
     manualArchives,
   } = useAppStore();
+  const loadRegistrationLookups = useAppStore((s) => s.loadRegistrationLookups);
+  const importedNames = Object.keys(importedDomains).sort().join('\n');
+  useEffect(() => {
+    if (!importedNames) return;
+    void loadRegistrationLookups(importedNames.split('\n'));
+  }, [importedNames, loadRegistrationLookups]);
 
   // The names in Owned (synced, and the ones you added by hand), less a
   // market sale still under way. A sale you recorded, and names you marked
@@ -134,7 +143,13 @@ export default function Renewals() {
   const allDomains = useMemo(
     () =>
       ownedAndRenewing(
-        [...syncedDomains, ...importedRows(importedDomains, syncedDomains)],
+        [
+          ...syncedDomains,
+          ...applyImportedLookups(
+            importedRows(importedDomains, syncedDomains),
+            registrationLookups,
+          ),
+        ],
         domainEvents,
         registrationLookups,
         undefined,

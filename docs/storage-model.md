@@ -39,6 +39,7 @@ set passed to `EncryptedDocStore`.
 | `cache-detail`                           | `registrar-details`       | cache  | account + name             | per-domain detail from the registrar              |
 | `tld-rates`                              | `registrar-tld-rates`     | cache  | account or registrar + TLD | fetched renewal rates                             |
 | `registration-lookups`                   | `rdap-lookups`            | cache  | name                       | public RDAP registration data                     |
+| _(new)_                                  | `rdap-bootstrap`          | cache  | `dns`                      | IANA RDAP bootstrap (TLD → server)                |
 | `registrar-accounts`                     | _(unchanged)_             |        | account id                 | connected accounts                                |
 | `credentials`                            | `registrar-credentials`   | sealed | account id                 | API keys                                          |
 | `proxies`                                | `registrar-proxies`       | sealed | proxy id                   | proxy profiles                                    |
