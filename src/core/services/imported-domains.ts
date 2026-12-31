@@ -146,6 +146,7 @@ export function addImportedDomains(
 export function putImportedDomains(
   entries: [string, ImportedDomain][],
   importId?: string,
+  source: DomainEventSource = DomainEventSource.Import,
 ): void {
   if (entries.length === 0) return;
   const now = Date.now();
@@ -154,15 +155,7 @@ export function putImportedDomains(
     const change =
       existing && importedAutoRenewChange(existing.autoRenew, next.autoRenew);
     return change
-      ? [
-          changeEvent(
-            key,
-            change,
-            DomainEventSource.Import,
-            importId ? { importId } : {},
-            now,
-          ),
-        ]
+      ? [changeEvent(key, change, source, importId ? { importId } : {}, now)]
       : [];
   });
   void store.setMany(entries);

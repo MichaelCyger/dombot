@@ -97,6 +97,7 @@ import {
   type QueryResult,
 } from './portfolio-query';
 import { registerMarketTools } from './market-tools';
+import { registerPortfolioAddTools } from './portfolio-add-tools';
 import { marketListings, marketSales } from '../services/markets/sync';
 import { exchangeRates } from '../services/exchange-rates';
 import type { MarketListing } from '../../shared/markets';
@@ -2269,6 +2270,9 @@ export function registerTools(server: McpServer): void {
       return json(await getRenewalPriceLive(r, domain, account.id));
     },
   );
+
+  // ── Adding and deleting names (docs/domain-import-export.md) ───────────────
+  registerPortfolioAddTools(server);
 
   // ── Markets (docs/markets.md) ──────────────────────────────────────────────
   registerMarketTools(server);

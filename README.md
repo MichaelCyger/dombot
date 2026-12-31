@@ -228,7 +228,9 @@ third _adapter_ over the same `services/` core the UI uses — see
   up its registrar. Pass `registrar` to skip the lookup, or to act on a name not
   yet in the cache; if the cache can't resolve it, the tool says so and points
   at `portfolio_sync`, or says the name is in Archive.
-  - _Portfolio:_ `registrar_list`, `portfolio_query`, and `portfolio_sync`.
+  - _Portfolio:_ `registrar_list`, `portfolio_query`, `portfolio_sync`,
+    `portfolio_add` (imported names no connected registrar reports), and
+    `domain_delete` (imported and Archive names only).
     `portfolio_query` is the primary way to read the portfolio: list, search,
     filter, sort, and page the cached portfolio and your imported names (by
     registrar, source, TLD, folder, name, nameserver, auto-renew/lock/privacy,
@@ -256,6 +258,7 @@ third _adapter_ over the same `services/` core the UI uses — see
     agent turns its auto-renew off with `domain_set_autorenew`. Each can
     answer an open alert with `resolves` where it fits. DomBot-local, no
     registrar calls; history they write is marked **Agent** in Activity.
+    Add a name no connected registrar reports with `portfolio_add` first.
   - _Registrar accounts:_ `registrar_set_enabled`.
   - _Registrar reads:_ `registrar_test`, `registrar_domains`, `registrar_sync`
     (targeted single-registrar refresh of the cache),
