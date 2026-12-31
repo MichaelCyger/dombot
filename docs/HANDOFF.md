@@ -73,6 +73,30 @@ Details: [mcp-tools.md](mcp-tools.md).
 
 ## Log
 
+### 2026-12-31 — local Claude
+
+- **Changed:** merged PR #1 into `manual-archive`; no code changes.
+- **Ref:** merge commit `985489797fa5b85b25835bbaf038fcaccd4527e3`.
+- **Rebuilt / installed / relaunched locally:** yes / yes / yes (x64, Node
+  22.23.4). The previous install is `~/Applications/DomBot-previous.app`.
+- **Backup:**
+  `~/Library/CloudStorage/Dropbox/Websites/DomBot Backup/appdata-20261231-144938`
+  (matched the live app data when it was taken).
+- **Verified:** `npm ci`, typecheck, `npm test` (1821 passed, 1 skipped) and
+  `npm run package` passed. The app is running and the Domains table loads.
+  `--mcp-stdio` lists 78 tools, including `portfolio_add` and `domain_delete`.
+  Neither tool was called.
+- **Failures along the way (resolved):** the first MCP check returned no
+  tools. The rebuilt app was waiting on a macOS Keychain prompt for "DomBot
+  Safe Storage" and doesn't start MCP until that is approved. The check passed
+  once startup finished.
+- **Notes for next time:**
+  - Expect that Keychain prompt after a rebuild. Someone has to be at the Mac.
+  - `tell application … to quit` can reach a `--mcp-stdio` helper instead of
+    the app. Confirm the main process has exited before backing up.
+  - `codesign --verify --strict` fails on a bundle built inside Dropbox because
+    of Finder metadata. `codesign --verify --deep` passes.
+
 ### 2026-12-31 — cloud
 
 - **Changed:** MCP `portfolio_add` and `domain_delete`; this handoff doc.
