@@ -82,6 +82,24 @@ describe('importing domains', () => {
     expect(purchase.resolves).toBeUndefined();
   });
 
+  it('records an agent add with source agent and no import id', () => {
+    const result = importDomains([row('agent-add.com')], { source: 'agent' });
+    expect(result.importId).toBeUndefined();
+    expect(getImportedDomains()['agent-add.com']).toMatchObject({
+      registrar: null,
+    });
+    expect(getImportedDomains()['agent-add.com'].importId).toBeUndefined();
+    expect(
+      listEvents().find((e) => e.domain === 'agent-add.com'),
+    ).toMatchObject({
+      type: 'added',
+      source: 'agent',
+    });
+    expect(
+      listEvents().find((e) => e.domain === 'agent-add.com')?.importId,
+    ).toBeUndefined();
+  });
+
   it('answers an imported arrival by editing its purchase, not adding one', () => {
     apply([
       row('example.com', {

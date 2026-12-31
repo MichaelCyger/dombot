@@ -61,12 +61,24 @@ vi.mock('../services/manual-archive', () => ({
 const setAlertsDismissed = vi.fn();
 const setDeparturesDropped = vi.fn();
 const setSaleTransferred = vi.fn();
+const deleteDomains = vi.fn<(...a: unknown[]) => number>(() => 0);
 vi.mock('../services/domain-history', () => ({
   setAlertsDismissed: (...a: unknown[]) => setAlertsDismissed(...a),
   setDeparturesDropped: (...a: unknown[]) => setDeparturesDropped(...a),
   setSaleTransferred: (...a: unknown[]) => setSaleTransferred(...a),
+  deleteDomains: (...a: unknown[]) => deleteDomains(...a),
   // Market sync hands over its names under sale when it loads.
   provideSellingNames: () => {},
+}));
+const importDomains = vi.fn<(...a: unknown[]) => unknown>(() => ({
+  outcomes: [],
+  counts: { new: 0, update: 0, unchanged: 0, history: 0 },
+  newFolders: [],
+}));
+const heldNames = vi.fn(() => new Map<string, string>());
+vi.mock('../services/domain-import', () => ({
+  importDomains: (...a: unknown[]) => importDomains(...a),
+  heldNames: () => heldNames(),
 }));
 const cachedRegistered = vi.fn(() => new Map<string, boolean>());
 vi.mock('../services/registration-lookup', () => ({

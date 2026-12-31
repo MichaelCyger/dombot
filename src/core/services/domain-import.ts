@@ -111,6 +111,7 @@ function compute(
   rows: ImportRow[],
   importId: string | null,
   now: number,
+  source: DomainEventSource = DomainEventSource.Import,
 ): { plan: ImportPlan; writes: Writes } {
   const writes: Writes = {
     imported: [],
@@ -151,7 +152,7 @@ function compute(
     newEvent(
       {
         ...fields,
-        source: DomainEventSource.Import,
+        source,
         ...(importId ? { importId } : {}),
       },
       now,
@@ -275,7 +276,7 @@ function compute(
             type: DomainEventType.Added,
             date: localDay(now),
             accountId: null,
-            source: DomainEventSource.Import,
+            source,
             // Coming back isn't new: close the departure, open nothing.
             ...(removal ? { resolves: removal, dismissed: true } : {}),
             ...(lapsed && !removal ? { dismissed: true } : {}),
@@ -298,7 +299,7 @@ function compute(
             type: DomainEventType.Added,
             date: localDay(now),
             accountId: account ?? null,
-            source: DomainEventSource.Import,
+            source,
           }),
         );
         change('Status', 'Sold', 'Owned');
@@ -327,7 +328,7 @@ function compute(
                 p.type === 'registered'
                   ? DomainEventType.Registered
                   : DomainEventType.Purchased,
-              source: DomainEventSource.Import,
+              source,
               date: p.date ?? null,
               amount: amount ?? null,
               currency: (amount
@@ -398,7 +399,7 @@ function compute(
         fresh({
           domain: key,
           type: DomainEventType.Sold,
-          source: DomainEventSource.Import,
+          source,
           date: null,
           ...extra,
           ...(resolves ? { resolves } : {}),
@@ -596,14 +597,30 @@ export function planImport(rows: ImportRow[]): ImportPlan {
 /**
  * Imports the rows: plans again against the current data (the preview may
  * be stale), then writes once per namespace. Returns what it did.
+ * `source` is `import` for the app's Import domains dialog; MCP passes
+ * `agent` so Activity can tell an agent's add from a file import.
  */
 export function importDomains(
   rows: ImportRow[],
-  options: { importId: string },
-): ImportPlan & { importId: string } {
-  const { plan, writes } = compute(rows, options.importId, Date.now());
+  options: { importId: string; source?: DomainEventSource },
+): ImportPlan & { importId: string };
+export function importDomains(
+  rows: ImportRow[],
+  options?: { importId?: string; source?: DomainEventSource },
+): ImportPlan & { importId?: string };
+export function importDomains(
+  rows: ImportRow[],
+  options: { importId?: string; source?: DomainEventSource } = {},
+): ImportPlan & { importId?: string } {
+  const source = options.source ?? DomainEventSource.Import;
+  const { plan, writes } = compute(
+    rows,
+    options.importId ?? null,
+    Date.now(),
+    source,
+  );
 
-  putImportedDomains(writes.imported, options.importId);
+  putImportedDomains(writes.imported, options.importId, source);
   if (writes.deleteEvents.length > 0) deleteDomainEvents(writes.deleteEvents);
   if (writes.events.length > 0) putEvents(writes.events);
   setNameNotes(writes.notes);
@@ -628,5 +645,5 @@ export function importDomains(
   setManualPrices(writes.renewals);
   if (writes.listPrice.length > 0) setListPrices(writes.listPrice);
   broadcastPortfolioChanged();
-  return { ...plan, importId: options.importId };
+  return options.importId ? { ...plan, importId: options.importId } : plan;
 }

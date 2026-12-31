@@ -78,7 +78,8 @@ take `refresh` to fetch live and write the result through.
     `domain_renewal_price`). Each is `null` when there's nothing on record.
   - An imported name has `source: 'imported'`, no `accountId`, `inAccount:
 false`, and `registrarLabel` when you typed a registrar DomBot doesn't
-    know. Its `autoRenew` is what you told DomBot, or `null`.
+    know. Its `autoRenew` is what you told DomBot, or `null`. Add one by
+    name with `portfolio_add`.
   - An Archive name can still be in an account (a sale in escrow). One no
     account reports has `inAccount: false`, its last known registrar, and
     `null` for the settings an account reports. The `domain_*` tools can't act
@@ -98,6 +99,23 @@ false`, and `registrarLabel` when you typed a registrar DomBot doesn't
   Returns the ids still new.
 - **`portfolio_sync`** — re-sync every active account and return a
   per-account summary (counts, last sync, errors).
+- **`portfolio_add`** — `names[]`: add one or more names as imported
+  domains, the same path as Import domains → Enter names. Each item is a
+  domain string, or an object with `domain` and optional `folder`, `notes`,
+  `purchase` (`date`, `amount`, `currency`, `kind`), `renewal` (`amount`,
+  `currency?`), `askingPrice` (`amount`, `minOffer`, `floor`, `currency`),
+  and imported registration fields (`registrar`, `registrarLabel`,
+  `createdDate`, `expirationDate`, `autoRenew`). A name already in the
+  portfolio (synced or imported) is listed in `alreadyPresent` and not
+  duplicated. Invalid names go in `errors` and are skipped. New names show
+  in `portfolio_query` with `source: imported` and `inAccount: false`.
+  History is recorded with `source: agent`. Returns
+  `{ added, alreadyPresent, errors }`.
+- **`domain_delete`** — `domains[]`: Delete, as the Domains table. Only
+  names no connected account holds (imported names and Archive names).
+  Clears events, notes, folder, prices, and the imported entry. A name an
+  account still lists fails; turn its auto-renew off to let it go. Returns
+  `{ deleted, domains }`.
 
 ## Folders
 
