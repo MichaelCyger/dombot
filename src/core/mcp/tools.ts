@@ -79,13 +79,20 @@ import {
   type FolderColor,
   type Portfolio,
 } from '../../shared/ipc';
-import { importedRows } from '../../shared/imported-domains';
+import {
+  applyImportedLookups,
+  importedRows,
+} from '../../shared/imported-domains';
 import {
   archiveRows,
   ownershipByDomain,
   standingOf,
 } from '../../shared/ownership';
-import { cachedRegistered } from '../services/registration-lookup';
+import {
+  cachedLookups,
+  cachedRegistered,
+  lookupRegistrations,
+} from '../services/registration-lookup';
 import {
   DEFAULT_LIMIT,
   MAX_LIMIT,
@@ -98,6 +105,7 @@ import {
 } from './portfolio-query';
 import { registerMarketTools } from './market-tools';
 import { registerPortfolioAddTools } from './portfolio-add-tools';
+import { registerPortfolioLookupTools } from './portfolio-lookup-tools';
 import { marketListings, marketSales } from '../services/markets/sync';
 import { exchangeRates } from '../services/exchange-rates';
 import type { MarketListing } from '../../shared/markets';
@@ -578,7 +586,10 @@ function runQuery(args: QueryArgs): QueryResult {
   const ownership = ownershipByDomain(listEvents(), marketSales());
   // As on the Domains page: synced names, then imported names no account
   // reports, then names in Archive that neither covers (from the event log).
-  const listed = [...domains, ...importedRows(getImportedDomains(), domains)];
+  const listed = applyImportedLookups(
+    [...domains, ...importedRows(getImportedDomains(), domains)],
+    cachedLookups(),
+  );
   const meta = getRegistrarMetadata();
   return queryPortfolio(
     [...listed, ...archiveRows(ownership, listed, meta)],
@@ -726,7 +737,10 @@ function assertInPortfolio(domain: string): string {
 function ownershipOf(key: string) {
   const o = ownershipByDomain(eventsFor(key), marketSales()).get(key);
   const { domains } = getMergedPortfolio();
-  const listed = [...domains, ...importedRows(getImportedDomains(), domains)];
+  const listed = applyImportedLookups(
+    [...domains, ...importedRows(getImportedDomains(), domains)],
+    cachedLookups(),
+  );
   const row =
     listed.find((d) => toAscii(d.domainName) === key) ??
     (o ? archiveRows(new Map([[key, o]]), listed, null)[0] : undefined);
@@ -852,7 +866,7 @@ export function registerTools(server: McpServer): void {
     {
       title: 'Sync portfolio',
       description:
-        'Re-sync every configured registrar and refresh the local cache that portfolio_query and the domain_* reads serve from. A live network pass across all registrars — call it to pull fresh data (e.g. on first use, or when portfolio_query reports stale:true or comes back empty), then read with portfolio_query. Returns a per-registrar summary: domain counts, last-synced times, and any sync errors.',
+        'Re-sync every configured registrar and refresh the local cache that portfolio_query and the domain_* reads serve from. A live network pass across all registrars — call it to pull fresh data (e.g. on first use, or when portfolio_query reports stale:true or comes back empty), then read with portfolio_query. Also refreshes public RDAP data for imported names. Returns a per-registrar summary: domain counts, last-synced times, and any sync errors.',
       inputSchema: {},
       annotations: { readOnlyHint: true },
     },
@@ -1262,7 +1276,7 @@ export function registerTools(server: McpServer): void {
     {
       title: 'Get domain',
       description:
-        'For a single domain: its full record — status, creation/expiration dates, auto-renew, transfer lock, WHOIS privacy, and nameservers. Served from the local detail cache when fresh; otherwise fetched live and written through. Pass `refresh` to force a live fetch.',
+        'For a single domain: its full record — status, creation/expiration dates, auto-renew, transfer lock, WHOIS privacy, and nameservers. Served from the local detail cache when fresh; otherwise fetched live and written through. Pass `refresh` to force a live fetch. An imported name has no connected account: the record comes from DomBot plus the public RDAP lookup (`registrationLookup: true`, `inAccount: false`). `refresh` re-runs that lookup. Registrar write tools still refuse it.',
       inputSchema: {
         accountId,
         registrar: optionalRegistrar,
@@ -1272,6 +1286,28 @@ export function registerTools(server: McpServer): void {
       annotations: { readOnlyHint: true },
     },
     async ({ accountId, registrar, domain, refresh }) => {
+      const importedKey = toAscii(domain);
+      if (
+        !registrar &&
+        !accountId &&
+        Object.hasOwn(getImportedDomains(), importedKey) &&
+        findRegistrarsForDomain(domain).length === 0
+      ) {
+        if (refresh) await lookupRegistrations([importedKey], { refresh: true });
+        const entry = getImportedDomains()[importedKey];
+        const row = applyImportedLookups(
+          importedRows({ [importedKey]: entry }, []),
+          cachedLookups(),
+        )[0];
+        return json({
+          ...row,
+          source: 'imported',
+          inAccount: false,
+          accountId: null,
+          accountLabel: null,
+          registrationLookup: row.registrationLookup ?? false,
+        });
+      }
       const r = resolveRegistrar(domain, registrar, accountId);
       const account = resolveDomainAccount(r, domain, accountId);
       const detail = await getDomainDetail(
@@ -2273,6 +2309,7 @@ export function registerTools(server: McpServer): void {
 
   // ── Adding and deleting names (docs/domain-import-export.md) ───────────────
   registerPortfolioAddTools(server);
+  registerPortfolioLookupTools(server);
 
   // ── Markets (docs/markets.md) ──────────────────────────────────────────────
   registerMarketTools(server);

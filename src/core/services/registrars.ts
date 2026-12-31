@@ -1141,6 +1141,12 @@ export async function getPortfolio(
     // Only sync enabled registrars — a disabled one keeps its credentials but is
     // deliberately skipped.
     await syncAccounts(getActiveAccounts(), scheduled);
+    // Imported names have no registrar API. Refresh their public RDAP data
+    // on the same pass, without failing the registrar sync if a lookup fails.
+    const { refreshImportedLookups } = await import('./imported-lookup');
+    await refreshImportedLookups().catch((err) => {
+      console.error('[rdap] imported lookup failed', err);
+    });
   }
   return assemblePortfolio();
 }

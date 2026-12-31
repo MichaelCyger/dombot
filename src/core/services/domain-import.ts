@@ -41,6 +41,7 @@ import { getManualPrices, setManualPrices } from './pricing';
 import { holdings } from './purchases';
 import { getCachedPortfolio } from './registrars';
 import { listAccounts } from './accounts';
+import { scheduleImportedLookups } from './imported-lookup';
 
 /**
  * Names an account holds, `toAscii` name → account id: every account you
@@ -645,5 +646,6 @@ export function importDomains(
   setManualPrices(writes.renewals);
   if (writes.listPrice.length > 0) setListPrices(writes.listPrice);
   broadcastPortfolioChanged();
+  scheduleImportedLookups(writes.imported.map(([key]) => key));
   return options.importId ? { ...plan, importId: options.importId } : plan;
 }

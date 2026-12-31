@@ -1,4 +1,6 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setBackgroundLookups } from '../services/registration-lookup';
+import { resetRdapBootstrap } from '../services/rdap-bootstrap';
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { MemoryDocStore } from '../storage/doc-store';
@@ -40,6 +42,12 @@ beforeEach(async () => {
   await flushWrites().catch(() => {});
   configureStore(new MemoryDocStore());
   await hydrateStores();
+  resetRdapBootstrap();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  setBackgroundLookups(false);
 });
 
 describe('portfolio_add', () => {
@@ -171,6 +179,92 @@ describe('portfolio_add', () => {
       expect.objectContaining({ name: 'www.example.com' }),
       expect.objectContaining({ name: 'not a domain' }),
     ]);
+  });
+
+  it('fills an imported name from RDAP and domain_get returns the lookup', async () => {
+    setBackgroundLookups(true);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const href = String(url);
+        if (href.includes('dns.json')) {
+          return new Response(
+            JSON.stringify({
+              services: [[['app'], ['https://rdap.example/app/']]],
+            }),
+            { status: 200 },
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            events: [
+              {
+                eventAction: 'registration',
+                eventDate: '2024-03-01T00:00:00Z',
+              },
+              {
+                eventAction: 'expiration',
+                eventDate: '2027-03-01T00:00:00Z',
+              },
+            ],
+            status: ['client transfer prohibited'],
+            nameservers: [{ ldhName: 'ns1.grepapps.example' }],
+            entities: [
+              {
+                roles: ['registrar'],
+                vcardArray: [
+                  'vcard',
+                  [['fn', {}, 'text', 'GrepApps Technology Inc.']],
+                ],
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    await call('portfolio_add', { names: ['groundswell.app'] });
+    const looked = await call('portfolio_lookup', {
+      domains: ['groundswell.app'],
+    });
+    expect(looked.lookedUp).toEqual(['groundswell.app']);
+
+    const query = (await call('portfolio_query', {
+      nameContains: 'groundswell.app',
+      expiringWithinDays: 5000,
+    })) as {
+      rows: {
+        domainName: string;
+        inAccount: boolean;
+        registrationSource: string | null;
+        lookupRegistrar: string | null;
+        nameservers: string[];
+        locked: boolean | null;
+        expirationDate: string | null;
+      }[];
+    };
+    expect(query.rows[0]).toMatchObject({
+      domainName: 'groundswell.app',
+      inAccount: false,
+      registrationSource: 'lookup',
+      lookupRegistrar: 'GrepApps Technology Inc.',
+      nameservers: ['ns1.grepapps.example'],
+      locked: true,
+    });
+    expect(query.rows[0].expirationDate).toBeTruthy();
+
+    const detail = await call('domain_get', { domain: 'groundswell.app' });
+    expect(detail).toMatchObject({
+      source: 'imported',
+      inAccount: false,
+      registrationLookup: true,
+      locked: true,
+    });
+
+    await expect(
+      call('domain_set_lock', { domain: 'groundswell.app', locked: true }),
+    ).rejects.toThrow(/imported domain/);
   });
 
   it('deletes an imported name and refuses one an account holds', async () => {

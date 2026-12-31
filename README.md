@@ -229,7 +229,8 @@ third _adapter_ over the same `services/` core the UI uses — see
   yet in the cache; if the cache can't resolve it, the tool says so and points
   at `portfolio_sync`, or says the name is in Archive.
   - _Portfolio:_ `registrar_list`, `portfolio_query`, `portfolio_sync`,
-    `portfolio_add` (imported names no connected registrar reports), and
+    `portfolio_add` (imported names no connected registrar reports),
+    `portfolio_lookup` (refresh public RDAP data for imported names), and
     `domain_delete` (imported and Archive names only).
     `portfolio_query` is the primary way to read the portfolio: list, search,
     filter, sort, and page the cached portfolio and your imported names (by
