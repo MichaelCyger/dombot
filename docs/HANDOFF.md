@@ -77,6 +77,17 @@ Details: [mcp-tools.md](mcp-tools.md).
 
 ## Log
 
+### 2026-12-31 — Grok Bot (remote check after PR #2)
+
+- **Changed:** nothing in the code. This entry only records the check.
+- **Verified:** after reconnecting, `dombot-stdio` lists 79 tools, including
+  `portfolio_lookup`. `portfolio_query source:imported` returned 7 names. RDAP
+  data filled in for 6 of them: groundswell.app (GrepApps, afternic),
+  bainbridge.pro (Edomains), hike.app, incognito.id, brbmy.com, and
+  bainbridgeyachtclub.com.
+- **Gap:** blank.vc shows `lookupError: No RDAP server for .vc`. A WHOIS
+  fallback would cover it, if that's wanted.
+
 ### 2026-12-31 — local Claude (PR #2)
 
 - **Changed:** merged PR #2 into `manual-archive`; no code changes.
