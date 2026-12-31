@@ -84,8 +84,7 @@ Details: [mcp-tools.md](mcp-tools.md).
   import without blocking the add, and on `portfolio_sync`. New tool
   `portfolio_lookup`. No WHOIS client in the app, so ccTLDs with no RDAP
   stay unknown.
-- **Ref:** branch `cursor/imported-rdap-lookup-6732` (PR not opened yet
-  when this entry was written).
+- **Ref:** `7049872` on `cursor/imported-rdap-lookup-6732`.
 - **Rebuilt / installed locally:** no (cloud agent).
 - **Verified:** `npm run typecheck`, `npm run lint`, `npm test` (1825
   passed, 1 skipped). Live RDAP was not called.
