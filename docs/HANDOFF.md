@@ -68,14 +68,37 @@ Beyond upstream:
   as Import domains). Re-adding a name already in the portfolio is a no-op.
 - **`domain_delete`** — Delete for imported and Archive names only (names no
   connected account holds).
-- **`portfolio_lookup`** — refresh public RDAP data for imported names
-  (`domains?`, `refresh?`). `portfolio_query` and `domain_get` show the
-  looked-up registrar, nameservers, dates, status, lock, and DNSSEC with
-  `registrationSource: lookup` and `inAccount: false`.
+- **`portfolio_lookup`** — refresh public registration data for imported
+  names (`domains?`, `refresh?`). RDAP first; WHOIS when the TLD has no
+  RDAP server, or when RDAP fails without a definite answer.
+  `portfolio_query` and `domain_get` show the looked-up registrar,
+  nameservers, dates, status, lock, and DNSSEC with
+  `registrationSource: lookup`, `lookupMethod` (`rdap` or `whois`), and
+  `inAccount: false`.
 
 Details: [mcp-tools.md](mcp-tools.md).
 
 ## Log
+
+### 2026-12-31 — cloud
+
+- **Changed:** imported-name lookups fall back to WHOIS when IANA lists no
+  RDAP server for the TLD, or when RDAP fails without a definite answer.
+  Port-43 client lives in the Electron main process (`node:net`) and the
+  Worker (`cloudflare:sockets`). TLD servers come from `whois.iana.org` and
+  are cached in `whois-servers`. A thin registry answer follows
+  `Registrar WHOIS Server`. `registrationSource` stays `lookup`;
+  `lookupMethod` is `rdap` or `whois`. A clear WHOIS no-match marks the name
+  unregistered. Rate limits and garbage stay unknown. A failed lookup still
+  keeps previous good data and records `lookupError`.
+- **Ref:** `61fcdaa` on `cursor/whois-fallback-lookup-6732`.
+- **Rebuilt / installed locally:** no (cloud agent).
+- **Verified:** `npm run typecheck`, `npm run lint`, `npm test` (1832
+  passed, 1 skipped), security regression tests, and the Worker dry-run
+  bundle. Live WHOIS was not called.
+- **Local rebuild needs:** quit DomBot, pull `manual-archive` after merge,
+  `npm ci`, `npm run package`, reinstall. Then `portfolio_lookup` on
+  `blank.vc` should fill from WHOIS (`lookupMethod: whois`).
 
 ### 2026-12-31 — Grok Bot (remote check after PR #2)
 

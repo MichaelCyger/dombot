@@ -57,10 +57,10 @@ function isoDay(value: string | null | undefined): Date | null {
 }
 
 /**
- * Overlay a public RDAP lookup onto an imported row. User-entered registrar
- * and dates stay when the lookup has nothing better. Lookup dates win when
- * present, so expiry filters and Renewals see the registry date. `inAccount`
- * is unchanged: this is not a connected account.
+ * Overlay a public RDAP or WHOIS lookup onto an imported row. User-entered
+ * registrar and dates stay when the lookup has nothing better. Lookup dates
+ * win when present, so expiry filters and Renewals see the registry date.
+ * `inAccount` is unchanged: this is not a connected account.
  */
 export function applyImportedLookup(
   row: Domain,
@@ -72,6 +72,7 @@ export function applyImportedLookup(
     ...row,
     lookupCheckedAt: lookup.checkedAt,
     lookupError: lookup.error ?? null,
+    lookupMethod: lookup.lookupMethod ?? null,
   };
   if (lookup.registered !== true) return next;
 
@@ -94,12 +95,15 @@ export function applyImportedLookup(
     locked: lookup.locked ?? row.locked,
     dnssec: lookup.dnssec ?? null,
     registrationRegistrar: rdapName || undefined,
-    registrationRegistrarDetail: [
-      lookup.registrar,
-      lookup.registrarIanaId != null ? `IANA ${lookup.registrarIanaId}` : null,
-    ]
-      .filter(Boolean)
-      .join(' · ') || undefined,
+    registrationRegistrarDetail:
+      [
+        lookup.registrar,
+        lookup.registrarIanaId != null
+          ? `IANA ${lookup.registrarIanaId}`
+          : null,
+      ]
+        .filter(Boolean)
+        .join(' · ') || undefined,
     registrationRegistrarId: lookup.mappedRegistrar ?? undefined,
     // Show the RDAP registrar when you didn't type one. The stored entry is
     // left alone; this is display only.

@@ -4,6 +4,7 @@ import { userAgentHeaders } from '../app-info';
 import { Namespace } from '../storage/namespace';
 import { resolveRegistrar } from '../../shared/registrar-mapping';
 import { rdapDomainUrl, resetRdapBootstrap } from './rdap-bootstrap';
+import { lookupWhois } from './whois-lookup';
 
 // Public registration data from RDAP. Archive uses it so created and expires
 // keep moving after a name leaves, and a definite "not registered" marks it
@@ -11,8 +12,9 @@ import { rdapDomainUrl, resetRdapBootstrap } from './rdap-bootstrap';
 // nameservers, status, lock, and DNSSEC. Clear cache drops it.
 //
 // Servers come from IANA's bootstrap (data.iana.org/rdap/dns.json). When the
-// registry answer is thin, the registrar's own RDAP link is followed. There
-// is no WHOIS client in the app, so a TLD with no RDAP server stays unknown.
+// registry answer is thin, the registrar's own RDAP link is followed. When
+// the TLD has no RDAP server, or RDAP fails without a definite answer, WHOIS
+// is tried next.
 
 const store = new Namespace<RegistrationLookup>('rdap-lookups', {
   cache: true,
@@ -139,15 +141,15 @@ function nameserversOf(doc: RdapDoc): string[] {
 }
 
 function statusOf(doc: RdapDoc): string[] {
-  return (doc.status ?? [])
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
+  return (doc.status ?? []).map((s) => s.trim().toLowerCase()).filter(Boolean);
 }
 
 /** Transfer lock from RDAP status, when any status was reported. */
 function lockedOf(status: string[]): boolean | null {
   if (status.length === 0) return null;
-  return status.some((s) => s.replace(/\s+/g, '').includes('transferprohibited'));
+  return status.some((s) =>
+    s.replace(/\s+/g, '').includes('transferprohibited'),
+  );
 }
 
 function dnssecOf(doc: RdapDoc): boolean | null {
@@ -209,8 +211,7 @@ function mergeDocs(registry: RdapDoc, registrar: RdapDoc): RdapDoc {
       nameserversOf(registrar).length > 0
         ? registrar.nameservers
         : registry.nameservers,
-    status:
-      statusOf(registrar).length > 0 ? registrar.status : registry.status,
+    status: statusOf(registrar).length > 0 ? registrar.status : registry.status,
     secureDNS: registrar.secureDNS ?? registry.secureDNS,
     links: registry.links,
   };
@@ -275,6 +276,7 @@ function rowFromDoc(doc: RdapDoc, checkedAt: string): RegistrationLookup {
     dnssec: dnssecOf(doc),
     checkedAt,
     error: null,
+    lookupMethod: 'rdap',
   };
 }
 
@@ -300,6 +302,7 @@ function failedRow(
     dnssec: previous?.dnssec ?? null,
     checkedAt,
     error,
+    lookupMethod: previous?.lookupMethod ?? null,
   };
 }
 
@@ -344,6 +347,7 @@ async function queryRdap(
       dnssec: null,
       checkedAt,
       error: null,
+      lookupMethod: 'rdap',
     };
   }
   if (response.status === 429) return failedRow(previous, 'RDAP rate limited');
@@ -368,6 +372,21 @@ async function queryRdap(
     }
   }
   return rowFromDoc(doc, checkedAt);
+}
+
+/**
+ * RDAP first. WHOIS only when RDAP has no server or fails without saying
+ * whether the name is registered. A definite RDAP answer is kept.
+ */
+async function queryRegistration(
+  name: string,
+  previous: RegistrationLookup | undefined,
+): Promise<RegistrationLookup> {
+  const rdap = await queryRdap(name, previous);
+  if (!rdap.error && rdap.registered !== null) return rdap;
+  const whois = await lookupWhois(name);
+  if ('registered' in whois) return whois;
+  return failedRow(previous, whois.error || rdap.error || 'Lookup failed');
 }
 
 async function pooled<T>(
@@ -416,7 +435,7 @@ export async function lookupRegistrations(
   }
   await pooled(stale, async (key) => {
     const previous = store.get(key);
-    const row = await queryRdap(key, previous);
+    const row = await queryRegistration(key, previous);
     void store.set(key, row);
     out[key] = withMappedRegistrar(row);
   });

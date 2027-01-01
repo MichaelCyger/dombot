@@ -38,8 +38,9 @@ set passed to `EncryptedDocStore`.
 | `cache-portfolio`                        | `registrar-domains`       | cache  | account                    | each account's name list, as reported             |
 | `cache-detail`                           | `registrar-details`       | cache  | account + name             | per-domain detail from the registrar              |
 | `tld-rates`                              | `registrar-tld-rates`     | cache  | account or registrar + TLD | fetched renewal rates                             |
-| `registration-lookups`                   | `rdap-lookups`            | cache  | name                       | public RDAP registration data                     |
+| `registration-lookups`                   | `rdap-lookups`            | cache  | name                       | public RDAP or WHOIS registration data            |
 | _(new)_                                  | `rdap-bootstrap`          | cache  | `dns`                      | IANA RDAP bootstrap (TLD → server)                |
+| _(new)_                                  | `whois-servers`           | cache  | TLD                        | IANA WHOIS referral (TLD → server)                |
 | `registrar-accounts`                     | _(unchanged)_             |        | account id                 | connected accounts                                |
 | `credentials`                            | `registrar-credentials`   | sealed | account id                 | API keys                                          |
 | `proxies`                                | `registrar-proxies`       | sealed | proxy id                   | proxy profiles                                    |
@@ -65,8 +66,8 @@ set passed to `EncryptedDocStore`.
 | `settings`, `bulk-jobs`, `mcp`           | _(unchanged)_             |        |                            | app-level                                         |
 | `meta`                                   | _(unchanged)_             | local  |                            | this install only                                 |
 
-Clear cache wipes every `cache` namespace, `registrar-tld-rates` and
-`rdap-lookups` included; the next sync refetches them.
+Clear cache wipes every `cache` namespace, `registrar-tld-rates`,
+`rdap-lookups`, and `whois-servers` included; the next sync refetches them.
 
 ## Keys
 
@@ -290,9 +291,12 @@ design is [owned-and-archive.md](owned-and-archive.md); the code is
 
 `rdap-lookups` (the registration check) is a cache. Its definite "not
 registered" makes a departed or expired imported name Deleted; it writes no
-event. A network error, timeout, any other status, or a 404 from the
-`rdap.org` redirector itself counts as unknown and changes nothing. All RDAP
-should move to one central module
+event. RDAP is tried first. WHOIS is tried when the TLD has no RDAP server,
+or when RDAP fails without a definite answer. A clear WHOIS no-match is the
+same "not registered". A network error, timeout, rate limit, garbage WHOIS
+response, any other RDAP status, or a 404 from the `rdap.org` redirector
+itself counts as unknown and changes nothing. All RDAP should move to one
+central module
 ([#105](https://github.com/aoxborrow/dombot/issues/105)).
 
 - **No derived "transferred" label.** RDAP only shows the registrar; an expired

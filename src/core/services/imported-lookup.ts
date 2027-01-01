@@ -5,8 +5,9 @@ import {
 } from './registration-lookup';
 import { broadcastPortfolioChanged } from '../events';
 
-// RDAP refresh for imported names. Import starts this without waiting.
-// Sync and the MCP refresh tool wait, rate-limited inside lookupRegistrations.
+// Public registration refresh for imported names. Import starts this without
+// waiting. Sync and the MCP refresh tool wait, rate-limited inside
+// lookupRegistrations. RDAP first; WHOIS when RDAP cannot answer.
 
 /** Look up every imported name, or just `names`. No-op when lookups are off. */
 export async function refreshImportedLookups(

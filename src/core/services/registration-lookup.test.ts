@@ -45,7 +45,8 @@ describe('lookupRegistrations', () => {
   it("reads registrar and dates, and treats the registry's 404 as unregistered", async () => {
     const fetchMock = vi.fn(async (url: string) => {
       if (String(url).includes('dns.json')) return json(bootstrap);
-      if (String(url).includes('free-name')) return new Response('', { status: 404 });
+      if (String(url).includes('free-name'))
+        return new Response('', { status: 404 });
       return json(registered);
     });
     vi.stubGlobal('fetch', fetchMock);
@@ -62,8 +63,12 @@ describe('lookupRegistrations', () => {
       nameservers: ['ns1.example.com'],
       locked: true,
       dnssec: true,
+      lookupMethod: 'rdap',
     });
-    expect(rows['free-name.com']).toMatchObject({ registered: false });
+    expect(rows['free-name.com']).toMatchObject({
+      registered: false,
+      lookupMethod: 'rdap',
+    });
 
     await lookupRegistrations(['held.com', 'free-name.com']);
     const domainCalls = fetchMock.mock.calls.filter(
@@ -121,7 +126,9 @@ describe('lookupRegistrations', () => {
 
   it('follows the registrar RDAP link when the registry answer is thin', async () => {
     const thin = {
-      events: [{ eventAction: 'registration', eventDate: '2019-01-01T00:00:00Z' }],
+      events: [
+        { eventAction: 'registration', eventDate: '2019-01-01T00:00:00Z' },
+      ],
       entities: [
         {
           roles: ['registrar'],
@@ -183,8 +190,8 @@ describe('lookupRegistrations', () => {
     const rows = await lookupRegistrations(['name.zz']);
     expect(rows['name.zz']).toMatchObject({
       registered: null,
-      error: 'No RDAP server for .zz',
     });
+    expect(rows['name.zz'].error).toBeTruthy();
     expect(
       fetchMock.mock.calls.some(([url]) => String(url).includes('/domain/')),
     ).toBe(false);
@@ -223,7 +230,8 @@ describe('lookupRegistrations', () => {
       registered: true,
       registrar: 'Name.com, Inc.',
       expires: '2027-01-02T00:00:00Z',
-      error: 'RDAP lookup failed',
+      lookupMethod: 'rdap',
+      error: 'No WHOIS server for .com',
     });
   });
 });
