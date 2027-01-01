@@ -80,6 +80,14 @@ Details: [mcp-tools.md](mcp-tools.md).
 
 ## Log
 
+### 2026-12-31 — Grok Bot (remote check after PR #3)
+
+- **Changed:** nothing in the code. This entry only records the check.
+- **Verified:** through its own `dombot-stdio` connection (79 tools),
+  `portfolio_query` shows blank.vc with `lookupMethod: whois`, registrar
+  GrepApps Roy Inc., launch1/launch2.spaceship.net, expiring 2027-11-07, and no
+  lookupError. All 7 imported names now have lookup data. PR #3 is done.
+
 ### 2026-12-31 — local Claude (PR #3)
 
 - **Changed:** merged PR #3 into `manual-archive`; no code changes.
