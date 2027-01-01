@@ -80,6 +80,40 @@ Details: [mcp-tools.md](mcp-tools.md).
 
 ## Log
 
+### 2026-12-31 — local Claude (PR #3)
+
+- **Changed:** merged PR #3 into `manual-archive`; no code changes.
+- **Ref:** merge commit `a26c7edaa05946f9cb6ad93b63adac000a12bb0a`. `test` and
+  `Worker build (dry run)` passed before the merge. `Claude review` failed and
+  was ignored as instructed.
+- **Rebuilt / installed / relaunched locally:** yes / yes / yes (x64, Node
+  22.23.4). The previous install is `~/Applications/DomBot-previous.app`.
+- **Backup:**
+  `~/Library/CloudStorage/Dropbox/Websites/DomBot Backup/appdata-20261231-160151`
+  (matched the live app data when it was taken).
+- **Verified:** `npm ci`, typecheck, `npm test` (1832 passed, 1 skipped) and
+  `npm run package` passed. `--mcp-stdio` lists 79 tools, including
+  `portfolio_lookup`, `portfolio_add` and `domain_delete`.
+  `portfolio_lookup` looked up both names with no errors and none skipped, and
+  `portfolio_query` then showed the same data for each, with
+  `registrationSource: lookup`, `lookupError: null` and `inAccount: false`:
+
+  | Name | lookupMethod | Registrar | Nameservers | Expires | Status |
+  | --- | --- | --- | --- | --- | --- |
+  | blank.vc | whois | GrepApps Roy Inc. | launch1/launch2.spaceship.net | 2027-11-07 | ok |
+  | groundswell.app | rdap | GrepApps Technology Inc. | ns1/ns2.afternic.com | 2027-12-17 | active |
+
+  This closes the blank.vc gap from the check after PR #2.
+- **Failures:** none. MCP did not start until about 27 minutes after launch
+  (16:03 to 16:30). macOS's SecurityAgent was running, so the app was most
+  likely waiting on the "DomBot Safe Storage" Keychain prompt. It started with
+  no other change.
+- **Not verified:** nobody looked at the Domains table in the app window in
+  this pass. The rows were only read through MCP.
+- **Notes for next time:** the Grok Bot `--mcp-stdio` helper was left running
+  and dates from before this rebuild. Grok Bot may need to reconnect to
+  `dombot-stdio`.
+
 ### 2026-12-31 — cloud
 
 - **Changed:** imported-name lookups fall back to WHOIS when IANA lists no
